@@ -110,8 +110,53 @@ export async function PUT(request: Request) {
       where: { id },
       data: {
         pegawai_id,
-        kelas_id,
-        nama_kelompok, tingkatan } });
+        ...(kelas_id !== undefined && { kelas_id }),
+        nama_kelompok,
+        tingkatan
+      }
+    });
+    return NextResponse.json(updated);
+  } catch (error) {
+    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  try {
+    const body = await request.json();
+    const { id, pegawai_id, nama_kelompok, tingkatan } = body;
+    if (!id) return NextResponse.json({ error: 'ID kelompok wajib diisi' }, { status: 400 });
+    if (!pegawai_id) return NextResponse.json({ error: 'Pengampu baru wajib dipilih' }, { status: 400 });
+
+    const [existingKelompok, targetPegawai] = await Promise.all([
+      prisma.halaqohKelompok.findUnique({ where: { id } }),
+      prisma.pegawai.findUnique({ where: { id: pegawai_id }, select: { id: true, nama_lengkap: true } })
+    ]);
+
+    if (!existingKelompok) {
+      return NextResponse.json({ error: 'Kelompok halaqoh tidak ditemukan' }, { status: 404 });
+    }
+    if (!targetPegawai) {
+      return NextResponse.json({ error: 'Pengampu baru tidak ditemukan' }, { status: 404 });
+    }
+
+    // Hanya memperbarui pegawai_id (dan nama_kelompok/tingkatan jika diubah).
+    // HalaqohAnggota dan CatatanHalaqoh historis tetap utuh terhubung ke kelompok_id.
+    const updated = await prisma.halaqohKelompok.update({
+      where: { id },
+      data: {
+        pegawai_id,
+        ...(nama_kelompok && nama_kelompok.trim() ? { nama_kelompok: nama_kelompok.trim() } : {}),
+        ...(tingkatan !== undefined ? { tingkatan } : {})
+      },
+      include: {
+        pegawai: { select: { nama_lengkap: true } }
+      }
+    });
+
     return NextResponse.json(updated);
   } catch (error) {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

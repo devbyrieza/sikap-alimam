@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Users, Plus, Trash2, BookHeart, ArrowLeft, ChevronDown, ChevronUp, Search, Sun, Moon, Cloud, X, UserCheck, Edit2 } from "lucide-react";
+import { Users, Plus, Trash2, BookHeart, ArrowLeft, ChevronDown, ChevronUp, Search, Sun, Moon, Cloud, X, UserCheck, Edit2, ArrowRightLeft, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import Swal from "sweetalert2";
 
@@ -38,6 +38,12 @@ export default function HalaqohKelompokPage() {
   
   const [showAddKelompok, setShowAddKelompok] = useState(false);
   const [editMode, setEditMode] = useState(false);
+
+  const [transferKelompok, setTransferKelompok] = useState<Kelompok | null>(null);
+  const [transferForm, setTransferForm] = useState({
+    pegawai_id: "",
+    nama_kelompok: ""
+  });
   
   const [addSantriFor, setAddSantriFor] = useState<string | null>(null);
   const [searchSantri, setSearchSantri] = useState("");
@@ -54,7 +60,13 @@ export default function HalaqohKelompokPage() {
 
   const canManage = () => {
     const role = (profile?.role || "").toLowerCase();
-    return role.includes("admin_super") || role.includes("kadiv_pengasuhan");
+    return (
+      role.includes("admin_super") ||
+      role.includes("super_admin") ||
+      role.includes("kadiv_pengasuhan") ||
+      role.includes("kepala_pengasuhan") ||
+      role.includes("mudir")
+    );
   };
 
   const fetchAll = useCallback(async () => {
@@ -133,6 +145,55 @@ export default function HalaqohKelompokPage() {
     setFormKelompok({ id: "", nama_kelompok: "", tingkatan: "PEMULA", pegawai_id: "", kelas_id: "" });
     setEditMode(false);
     setShowAddKelompok(true);
+  };
+
+  const openTransferModal = (k: Kelompok) => {
+    setTransferKelompok(k);
+    setTransferForm({
+      pegawai_id: k.pegawai_id || "",
+      nama_kelompok: k.nama_kelompok
+    });
+  };
+
+  const handleSaveTransfer = async () => {
+    if (!transferKelompok) return;
+    if (!transferForm.pegawai_id) {
+      Swal.fire({ title: "Oops!", text: "Pilih pengampu baru terlebih dahulu.", icon: "error" });
+      return;
+    }
+    if (transferForm.pegawai_id === transferKelompok.pegawai_id && transferForm.nama_kelompok.trim() === transferKelompok.nama_kelompok) {
+      Swal.fire({ title: "Tidak Ada Perubahan", text: "Pilih ustadz pengampu baru yang berbeda dari pengampu saat ini.", icon: "info", confirmButtonColor: "#550000" });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await fetch("/api/halaqoh/kelompok", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: transferKelompok.id,
+          pegawai_id: transferForm.pegawai_id,
+          nama_kelompok: transferForm.nama_kelompok
+        })
+      });
+      if (res.ok) {
+        const newGuru = guruList.find(g => g.id === transferForm.pegawai_id)?.nama_lengkap || "Pengampu Baru";
+        setTransferKelompok(null);
+        fetchAll();
+        Swal.fire({
+          title: "Pengampu Diganti!",
+          text: `Kelompok sekarang diampu oleh ${newGuru}. Semua data santri & riwayat catatan sebelumnya tetap tersimpan.`,
+          icon: "success",
+          confirmButtonColor: "#550000"
+        });
+      } else {
+        const err = await res.json().catch(() => ({}));
+        Swal.fire({ title: "Gagal", text: err.error || "Terjadi kesalahan sistem.", icon: "error" });
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDeleteKelompok = async (id: string, nama: string) => {
@@ -235,8 +296,33 @@ export default function HalaqohKelompokPage() {
                       </div>
                     )}
                     <div style={{ fontSize: 16, fontWeight: 800, color: "#1e293b", marginBottom: 4 }}>{k.nama_kelompok}</div>
-                    <div style={{ fontSize: 13, color: "#64748b", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
+                    <div style={{ fontSize: 13, color: "#64748b", fontWeight: 600, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <UserCheck size={14} /> {k.pegawai?.nama_lengkap || "Belum ada pengampu"}
+                      {canManage() && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openTransferModal(k);
+                          }}
+                          title="Ganti pengampu tanpa menghapus data"
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            padding: "2px 8px",
+                            borderRadius: 6,
+                            border: "1px solid #e2e8f0",
+                            background: "#f8fafc",
+                            color: "#550000",
+                            fontSize: 11,
+                            fontWeight: 700,
+                            cursor: "pointer"
+                          }}
+                        >
+                          <ArrowRightLeft size={11} /> Ganti Pengampu
+                        </button>
+                      )}
                     </div>
                   </div>
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
@@ -260,6 +346,11 @@ export default function HalaqohKelompokPage() {
                           style={{ flex: 1, display: "inline-flex", justifyContent: "center", alignItems: "center", gap: 6, background: "#550000", color: "white", padding: "7px 14px", borderRadius: 10, fontSize: 12, fontWeight: 700, border: "none", cursor: "pointer" }}
                         ><Plus size={14} /> Tambah Santri</button>
                         
+                        <button
+                          onClick={() => openTransferModal(k)}
+                          style={{ display: "inline-flex", justifyContent: "center", alignItems: "center", gap: 6, background: "#fff5f5", color: "#550000", padding: "7px 12px", borderRadius: 10, fontSize: 12, fontWeight: 700, border: "1.5px solid #fecaca", cursor: "pointer" }}
+                        ><ArrowRightLeft size={14} /> Ganti Pengampu</button>
+
                         <button
                           onClick={() => handleEditClick(k)}
                           style={{ display: "inline-flex", justifyContent: "center", alignItems: "center", gap: 6, background: "#f8fafc", color: "#1e293b", padding: "7px 14px", borderRadius: 10, fontSize: 12, fontWeight: 700, border: "1.5px solid #e2e8f0", cursor: "pointer" }}
@@ -380,6 +471,21 @@ export default function HalaqohKelompokPage() {
                   ))}
                 </select>
               </div>
+
+              <div>
+                <label style={labelStyle}>Tingkatan</label>
+                <select
+                  value={formKelompok.tingkatan}
+                  onChange={e => setFormKelompok({ ...formKelompok, tingkatan: e.target.value })}
+                  style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}
+                  onFocus={e => (e.currentTarget.style.borderColor = "#550000")}
+                  onBlur={e => (e.currentTarget.style.borderColor = "#e2e8f0")}
+                >
+                  <option value="PEMULA">Pemula</option>
+                  <option value="MENENGAH">Menengah</option>
+                  <option value="LANJUTAN">Lanjutan</option>
+                </select>
+              </div>
             </div>
             <div style={{ padding: "16px 24px", background: "#f8fafc", borderTop: "1.5px solid #f1f5f9", display: "flex", justifyContent: "flex-end", gap: 10 }}>
               <button onClick={() => setShowAddKelompok(false)} style={{ padding: "10px 18px", borderRadius: 12, border: "1.5px solid #e2e8f0", background: "white", color: "#475569", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Batal</button>
@@ -389,6 +495,82 @@ export default function HalaqohKelompokPage() {
                 style={{ padding: "10px 22px", borderRadius: 12, border: "none", background: "#550000", color: "white", fontWeight: 800, fontSize: 13, cursor: "pointer", boxShadow: "0 4px 12px rgba(85,0,0,0.25)" }}
               >
                 {saving ? "Menyimpan..." : "Simpan Kelompok"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 🚀 MODAL GANTI PENGAMPU HALAQOH (SERAH TERIMA AMAN) 🚀 */}
+      {transferKelompok && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.55)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16, zIndex: 50 }}>
+          <div style={{ background: "white", borderRadius: 24, boxShadow: "0 25px 60px rgba(0,0,0,0.2)", width: "100%", maxWidth: 480, overflow: "hidden" }}>
+            <div style={{ background: "#550000", padding: "20px 24px", color: "white", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <ArrowRightLeft size={18} color="#ddc192" />
+                <h3 style={{ fontWeight: 900, fontSize: 17, margin: 0 }}>Ganti Pengampu Halaqoh</h3>
+              </div>
+              <button onClick={() => setTransferKelompok(null)} style={{ background: "none", border: "none", color: "white", cursor: "pointer" }}><X size={18} /></button>
+            </div>
+
+            <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
+              <div style={{ background: "#f8fafc", border: "1.5px solid #e2e8f0", borderRadius: 14, padding: 14 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>Kelompok Saat Ini</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: "#1e293b", marginTop: 4 }}>{transferKelompok.nama_kelompok}</div>
+                <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600, marginTop: 4 }}>
+                  Pengampu sekarang: <strong style={{ color: "#1e293b" }}>{transferKelompok.pegawai?.nama_lengkap || "Belum ada pengampu"}</strong> · {transferKelompok.anggota.length} Santri
+                </div>
+              </div>
+
+              <div style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: 12, padding: "12px 14px", display: "flex", gap: 10, alignItems: "flex-start" }}>
+                <ShieldCheck size={18} color="#059669" style={{ flexShrink: 0, marginTop: 1 }} />
+                <div style={{ fontSize: 12, color: "#065f46", lineHeight: 1.5, fontWeight: 500 }}>
+                  <strong>Data Aman:</strong> Daftar santri, riwayat catatan setoran/halaqoh, dan nilai ujian yang pernah diisi oleh pengampu sebelumnya tetap tersimpan dan otomatis diteruskan ke pengampu baru.
+                </div>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Pengampu Baru</label>
+                <select
+                  value={transferForm.pegawai_id}
+                  onChange={e => setTransferForm({ ...transferForm, pegawai_id: e.target.value })}
+                  style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}
+                  onFocus={e => (e.currentTarget.style.borderColor = "#550000")}
+                  onBlur={e => (e.currentTarget.style.borderColor = "#e2e8f0")}
+                >
+                  <option value="" disabled>-- Pilih Ustadz Pengampu Baru --</option>
+                  {guruList.map(g => (
+                    <option key={g.id} value={g.id}>
+                      {g.nama_lengkap}{g.id === transferKelompok.pegawai_id ? " (Pengampu Saat Ini)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={labelStyle}>Nama Kelompok (Opsional)</label>
+                <input
+                  type="text"
+                  value={transferForm.nama_kelompok}
+                  onChange={e => setTransferForm({ ...transferForm, nama_kelompok: e.target.value })}
+                  style={inputStyle}
+                  onFocus={e => (e.currentTarget.style.borderColor = "#550000")}
+                  onBlur={e => (e.currentTarget.style.borderColor = "#e2e8f0")}
+                />
+                <div style={{ fontSize: 11, color: "#64748b", marginTop: 6 }}>
+                  Anda dapat menyesuaikan nama kelompok jika sebelumnya mencantumkan nama pengampu lama.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ padding: "16px 24px", background: "#f8fafc", borderTop: "1.5px solid #f1f5f9", display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button onClick={() => setTransferKelompok(null)} style={{ padding: "10px 18px", borderRadius: 12, border: "1.5px solid #e2e8f0", background: "white", color: "#475569", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Batal</button>
+              <button
+                onClick={handleSaveTransfer}
+                disabled={saving}
+                style={{ padding: "10px 22px", borderRadius: 12, border: "none", background: "#550000", color: "white", fontWeight: 800, fontSize: 13, cursor: "pointer", boxShadow: "0 4px 12px rgba(85,0,0,0.25)" }}
+              >
+                {saving ? "Memindahkan..." : "Simpan Pengampu Baru"}
               </button>
             </div>
           </div>
