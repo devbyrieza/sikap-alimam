@@ -7,7 +7,9 @@ import type { WaliDashboardData } from "./types";
 function hygieneTone(val: string | null) {
   if (!val) return "bg-slate-100 text-slate-500";
   const low = val.toLowerCase();
-  if (low.includes("baik") || low.includes("bersih")) return "bg-emerald-100 text-emerald-800";
+  if (low.includes("kurang")) return "bg-rose-100 text-rose-800";
+  if (low.includes("rapi") || low.includes("baik") || low.includes("bersih"))
+    return "bg-emerald-100 text-emerald-800";
   if (low.includes("cukup")) return "bg-amber-100 text-amber-800";
   return "bg-rose-100 text-rose-800";
 }
@@ -107,13 +109,10 @@ export default function KesehatanBlock({
 
           <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-[10px] font-bold text-slate-400">
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" /> Baik
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" /> Rapi
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-amber-500" /> Cukup
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-rose-500" /> Kurang
+              <span className="inline-block h-2 w-2 rounded-full bg-rose-500" /> Kurang rapi
             </span>
           </div>
         </div>

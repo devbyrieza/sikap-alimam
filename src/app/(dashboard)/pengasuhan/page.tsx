@@ -19,9 +19,27 @@ import {
   PENGASUHAN_ASPEK,
   PENGASUHAN_SKALA,
   CATATAN_MUSYRIF_PREFIXES,
+  parseCatatanMusyrifMap,
 } from "@/lib/pengasuhanRules";
 
 type ActiveTab = "pengasuhan" | "arab" | "pelanggaran" | "kesehatan";
+
+function createEmptyCatatanMap(): Record<string, { prefix: string; body: string }> {
+  return Object.fromEntries(
+    PENGASUHAN_ASPEK.map((a) => [
+      a.key,
+      { prefix: CATATAN_MUSYRIF_PREFIXES[0], body: "" },
+    ])
+  );
+}
+
+function splitCatatanPrefix(full: string): { prefix: string; body: string } {
+  const matched = CATATAN_MUSYRIF_PREFIXES.find((p) => full.startsWith(p));
+  if (matched) {
+    return { prefix: matched, body: full.slice(matched.length) };
+  }
+  return { prefix: CATATAN_MUSYRIF_PREFIXES[0], body: full };
+}
 
 export default function PengasuhanPage() {
   const [santriList, setSantriList] = useState<any[]>([]);
@@ -48,8 +66,9 @@ export default function PengasuhanPage() {
     ibadah_akhlak: "Baik",
     mentoring_mulahadzoh: "Baik",
   });
-  const [catatanPrefix, setCatatanPrefix] = useState<string>(CATATAN_MUSYRIF_PREFIXES[0]);
-  const [catatanBody, setCatatanBody] = useState("");
+  const [catatanMap, setCatatanMap] = useState<Record<string, { prefix: string; body: string }>>(
+    createEmptyCatatanMap
+  );
 
   // Arab state
   const [arabPredikat, setArabPredikat] = useState("Baik");
@@ -68,10 +87,10 @@ export default function PengasuhanPage() {
   const [tinggiBadan, setTinggiBadan] = useState("");
   const [beratBadan, setBeratBadan] = useState("");
   const [riwayatSakit, setRiwayatSakit] = useState("");
-  const [rambut, setRambut] = useState("Baik");
-  const [kuku, setKuku] = useState("Baik");
-  const [telinga, setTelinga] = useState("Baik");
-  const [gigi, setGigi] = useState("Baik");
+  const [rambut, setRambut] = useState("Rapi");
+  const [kuku, setKuku] = useState("Rapi");
+  const [telinga, setTelinga] = useState("Rapi");
+  const [gigi, setGigi] = useState("Rapi");
   const [catatanGizi, setCatatanGizi] = useState("");
 
   const loadList = useCallback(async () => {
@@ -98,9 +117,9 @@ export default function PengasuhanPage() {
     loadList();
   }, [loadList]);
 
-  const openSantri = async (s: any) => {
+  const openSantri = async (s: any, initialTab: ActiveTab = "pengasuhan") => {
     setSelectedSantri(s);
-    setActiveTab("pengasuhan");
+    setActiveTab(initialTab);
     setToast(null);
     setDetailLoading(true);
     try {
@@ -124,18 +143,19 @@ export default function PengasuhanPage() {
             ibadah_akhlak: d.pengasuhan.ibadah_akhlak,
             mentoring_mulahadzoh: d.pengasuhan.mentoring_mulahadzoh,
           });
-          const full = d.pengasuhan.catatan_musyrif || "";
-          const matched = CATATAN_MUSYRIF_PREFIXES.find((p) => full.startsWith(p));
-          if (matched) {
-            setCatatanPrefix(matched);
-            setCatatanBody(full.slice(matched.length));
-          } else {
-            setCatatanPrefix(CATATAN_MUSYRIF_PREFIXES[0]);
-            setCatatanBody(full);
+          const parsed = parseCatatanMusyrifMap(d.pengasuhan.catatan_musyrif);
+          const nextMap = createEmptyCatatanMap();
+          if (parsed.isPerAspek) {
+            for (const aspek of PENGASUHAN_ASPEK) {
+              const val = parsed.map[aspek.key] || "";
+              nextMap[aspek.key] = splitCatatanPrefix(val);
+            }
+          } else if (parsed.legacyText) {
+            nextMap[PENGASUHAN_ASPEK[0].key] = splitCatatanPrefix(parsed.legacyText);
           }
+          setCatatanMap(nextMap);
         } else {
-          setCatatanPrefix(CATATAN_MUSYRIF_PREFIXES[0]);
-          setCatatanBody("");
+          setCatatanMap(createEmptyCatatanMap());
         }
 
         setArabPredikat(d.keaktifanArab?.predikat || "Baik");
@@ -146,10 +166,10 @@ export default function PengasuhanPage() {
         setTinggiBadan(latestKes?.tinggi_badan != null ? String(latestKes.tinggi_badan) : "");
         setBeratBadan(latestKes?.berat_badan != null ? String(latestKes.berat_badan) : "");
         setRiwayatSakit(latestKes?.riwayat_sakit || "");
-        setRambut(latestKes?.penilaian_rambut || "Baik");
-        setKuku(latestKes?.penilaian_kuku || "Baik");
-        setTelinga(latestKes?.penilaian_telinga || "Baik");
-        setGigi(latestKes?.penilaian_gigi || "Baik");
+        setRambut(latestKes?.penilaian_rambut || "Rapi");
+        setKuku(latestKes?.penilaian_kuku || "Rapi");
+        setTelinga(latestKes?.penilaian_telinga || "Rapi");
+        setGigi(latestKes?.penilaian_gigi || "Rapi");
         setCatatanGizi(latestKes?.catatan_gizi_kesehatan || "");
       }
     } finally {
@@ -268,38 +288,99 @@ export default function PengasuhanPage() {
                       <div className="text-[11px] text-slate-400">{s.musyrifNama}</div>
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                          s.hasPengasuhan
-                            ? "bg-emerald-100 text-emerald-800"
-                            : "bg-slate-100 text-slate-400"
-                        }`}
+                      <button
+                        type="button"
+                        onClick={() => openSantri(s, "pengasuhan")}
+                        className="inline-flex flex-col items-center gap-0.5 hover:opacity-80"
+                        title="Lihat 6 aspek pengasuhan"
                       >
-                        {s.hasPengasuhan ? "Sudah" : "Belum"}
-                      </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            s.hasPengasuhan
+                              ? "bg-emerald-100 text-emerald-800"
+                              : "bg-slate-100 text-slate-400"
+                          }`}
+                        >
+                          {s.hasPengasuhan ? "Sudah Dinilai" : "Belum Dinilai"}
+                        </span>
+                        {s.hasPengasuhan && (
+                          <span className="text-[10px] text-slate-400">6 Aspek · Detail</span>
+                        )}
+                      </button>
                     </td>
                     <td className="px-4 py-3 text-center font-bold">
                       {s.arabPredikat || <span className="text-slate-300">-</span>}
                     </td>
-                    <td className="px-4 py-3 text-center font-bold">{s.jumlahPelanggaran}</td>
                     <td className="px-4 py-3 text-center">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                          s.hasKesehatan
-                            ? "bg-cyan-100 text-cyan-800"
-                            : "bg-slate-100 text-slate-400"
-                        }`}
-                      >
-                        {s.hasKesehatan ? "Ada" : "Belum"}
-                      </span>
+                      {s.jumlahPelanggaran > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => openSantri(s, "pelanggaran")}
+                          className="inline-flex flex-col items-center gap-0.5 max-w-[190px] hover:opacity-80"
+                          title="Klik untuk detail pelanggaran & sanksi"
+                        >
+                          <span className="rounded-full bg-rose-100 text-rose-800 px-2.5 py-0.5 text-[10px] font-bold">
+                            {s.jumlahPelanggaran} Catatan
+                          </span>
+                          {s.pelanggaranLatest && (
+                            <span className="text-[10px] text-slate-600 leading-tight line-clamp-2">
+                              {s.pelanggaranLatest.pelanggaran}
+                              {s.pelanggaranLatest.sanksi ? ` · Sanksi: ${s.pelanggaranLatest.sanksi}` : ""}
+                            </span>
+                          )}
+                        </button>
+                      ) : (
+                        <span className="rounded-full bg-slate-100 text-slate-500 px-2.5 py-0.5 text-[10px] font-bold">
+                          Nihil
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-center">
+                      {s.hasKesehatan ? (
+                        (() => {
+                          const rSakit = (s.kesehatanLatest?.riwayatSakit || "").trim();
+                          const adaKeluhan =
+                            rSakit.length > 0 &&
+                            !/^(tidak ada|nihil|sehat|normal|-)/i.test(rSakit);
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => openSantri(s, "kesehatan")}
+                              className="inline-flex flex-col items-center gap-0.5 max-w-[180px] hover:opacity-80"
+                              title="Klik untuk detail riwayat kesehatan"
+                            >
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                  adaKeluhan
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-cyan-100 text-cyan-800"
+                                }`}
+                              >
+                                {adaKeluhan ? "Ada Riwayat" : "Sehat / Diperiksa"}
+                              </span>
+                              <span className="text-[10px] text-slate-500 leading-tight line-clamp-2">
+                                {adaKeluhan
+                                  ? rSakit
+                                  : s.kesehatanLatest?.tinggiBadan && s.kesehatanLatest?.beratBadan
+                                  ? `TB ${s.kesehatanLatest.tinggiBadan}cm · BB ${s.kesehatanLatest.beratBadan}kg`
+                                  : "Tidak ada keluhan"}
+                              </span>
+                            </button>
+                          );
+                        })()
+                      ) : (
+                        <span className="rounded-full bg-slate-100 text-slate-400 px-2.5 py-0.5 text-[10px] font-bold">
+                          Belum Diperiksa
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
                         onClick={() => openSantri(s)}
-                        className="rounded-xl bg-teal-700 hover:bg-teal-800 px-3 py-1.5 text-[11px] font-bold text-white"
+                        className="rounded-xl bg-[#7f0b23] hover:bg-[#5d0719] px-3 py-1.5 text-[11px] font-bold text-white"
                       >
-                        Kelola Data
+                        Detail & Kelola
                       </button>
                     </td>
                   </tr>
@@ -414,63 +495,76 @@ export default function PengasuhanPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-2.5">
-                    {PENGASUHAN_ASPEK.map((aspek) => (
-                      <div
-                        key={aspek.key}
-                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-2xl border border-slate-100 bg-slate-50/70 p-3"
-                      >
-                        <span className="font-bold text-slate-800">{aspek.label}</span>
-                        <div className="flex gap-1.5 shrink-0">
-                          {PENGASUHAN_SKALA.map((sk) => (
-                            <button
-                              key={sk}
-                              type="button"
-                              onClick={() =>
-                                setAspekScores((prev) => ({ ...prev, [aspek.key]: sk }))
-                              }
-                              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border transition-colors ${
-                                aspekScores[aspek.key] === sk
-                                  ? "bg-teal-700 text-white border-teal-700"
-                                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
-                              }`}
-                            >
-                              {sk}
-                            </button>
-                          ))}
+                  <div className="space-y-3">
+                    {PENGASUHAN_ASPEK.map((aspek) => {
+                      const cat = catatanMap[aspek.key] || {
+                        prefix: CATATAN_MUSYRIF_PREFIXES[0],
+                        body: "",
+                      };
+                      return (
+                        <div
+                          key={aspek.key}
+                          className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 space-y-2.5"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <span className="font-bold text-slate-800">{aspek.label}</span>
+                            <div className="flex gap-1.5 shrink-0">
+                              {PENGASUHAN_SKALA.map((sk) => (
+                                <button
+                                  key={sk}
+                                  type="button"
+                                  onClick={() =>
+                                    setAspekScores((prev) => ({ ...prev, [aspek.key]: sk }))
+                                  }
+                                  className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border transition-colors ${
+                                    aspekScores[aspek.key] === sk
+                                      ? "bg-teal-700 text-white border-teal-700"
+                                      : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                                  }`}
+                                >
+                                  {sk}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                          <div className="pt-2 border-t border-slate-200/70 space-y-1">
+                            <label className="text-[11px] font-bold text-teal-800 block">
+                              Catatan Tambahan Musyrif / Pengasuh (Wajib)
+                            </label>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <select
+                                value={cat.prefix}
+                                onChange={(e) =>
+                                  setCatatanMap((prev) => ({
+                                    ...prev,
+                                    [aspek.key]: { ...cat, prefix: e.target.value },
+                                  }))
+                                }
+                                className="rounded-xl border border-teal-200 bg-white px-2.5 py-1.5 text-xs font-bold text-teal-900"
+                              >
+                                {CATATAN_MUSYRIF_PREFIXES.map((p) => (
+                                  <option key={p} value={p}>
+                                    {p}...
+                                  </option>
+                                ))}
+                              </select>
+                              <input
+                                type="text"
+                                value={cat.body}
+                                onChange={(e) =>
+                                  setCatatanMap((prev) => ({
+                                    ...prev,
+                                    [aspek.key]: { ...cat, body: e.target.value },
+                                  }))
+                                }
+                                placeholder={`Lanjutan catatan untuk ${aspek.label.toLowerCase()}...`}
+                                className="flex-1 rounded-xl border border-teal-200 bg-white px-3 py-1.5 text-xs"
+                              />
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="rounded-2xl border border-teal-200 bg-teal-50/40 p-3.5 space-y-2">
-                    <label className="font-extrabold text-teal-900 block">
-                      Catatan Tambahan Musyrif/Pengasuh (Wajib)
-                    </label>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <select
-                        value={catatanPrefix}
-                        onChange={(e) => setCatatanPrefix(e.target.value)}
-                        className="rounded-xl border border-teal-200 bg-white px-3 py-2 font-bold text-teal-900"
-                      >
-                        {CATATAN_MUSYRIF_PREFIXES.map((p) => (
-                          <option key={p} value={p}>
-                            {p}...
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        value={catatanBody}
-                        onChange={(e) => setCatatanBody(e.target.value)}
-                        placeholder="Lanjutan catatan (mis. menjaga kebersihan lemari dan shalat berjamaah)"
-                        className="flex-1 rounded-xl border border-teal-200 bg-white px-3 py-2"
-                      />
-                    </div>
-                    <p className="text-[11px] text-teal-700">
-                      Tersimpan sebagai: &ldquo;{catatanPrefix}
-                      {catatanBody || "..."}&rdquo;
-                    </p>
+                      );
+                    })}
                   </div>
 
                   <button
@@ -480,7 +574,15 @@ export default function PengasuhanPage() {
                       postAction({
                         action: "pengasuhan",
                         ...aspekScores,
-                        catatan_musyrif: `${catatanPrefix}${catatanBody}`,
+                        catatan_musyrif: Object.fromEntries(
+                          PENGASUHAN_ASPEK.map((a) => {
+                            const c = catatanMap[a.key] || {
+                              prefix: CATATAN_MUSYRIF_PREFIXES[0],
+                              body: "",
+                            };
+                            return [a.key, `${c.prefix}${c.body}`];
+                          })
+                        ),
                         kamar_aktif: kamarAktif,
                         musyrif_id: musyrifId,
                       })
@@ -672,9 +774,8 @@ export default function PengasuhanPage() {
                           onChange={(e) => h.set(e.target.value)}
                           className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 font-bold"
                         >
-                          <option value="Baik">Baik</option>
-                          <option value="Cukup">Cukup</option>
-                          <option value="Kurang">Kurang</option>
+                          <option value="Rapi">Rapi</option>
+                          <option value="Kurang rapi">Kurang rapi</option>
                         </select>
                       </div>
                     ))}

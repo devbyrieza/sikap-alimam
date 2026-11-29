@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isMusyrifOrKesehatanSession } from "@/lib/waliAccess";
-import { isValidPengasuhanSkala, validateCatatanMusyrif } from "@/lib/pengasuhanRules";
+import { isValidPengasuhanSkala, validateCatatanMusyrifMap } from "@/lib/pengasuhanRules";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +28,7 @@ export async function GET(req: NextRequest) {
             pengasuhan: { where: { semester, tahun_ajaran: tahunAjaran }, take: 1 },
             keaktifan_arab: { where: { semester, tahun_ajaran: tahunAjaran }, take: 1 },
             kesehatan: { orderBy: [{ tanggal: "desc" }], take: 1 },
+            pelanggaran: { orderBy: [{ tanggal: "desc" }, { created_at: "desc" }], take: 1 },
             _count: { select: { pelanggaran: true } },
           },
           orderBy: { nama_lengkap: "asc" },
@@ -40,19 +41,39 @@ export async function GET(req: NextRequest) {
 
       return NextResponse.json({
         success: true,
-        santriList: santriList.map((s) => ({
-          id: s.id,
-          nama: s.nama_lengkap,
-          nis: s.nis,
-          kelas: s.kelas?.nama || "-",
-          kamarAktif: s.kamar_aktif || "",
-          musyrifId: s.musyrif_id || "",
-          musyrifNama: s.musyrif?.nama_lengkap || "-",
-          hasPengasuhan: s.pengasuhan.length > 0,
-          arabPredikat: s.keaktifan_arab[0]?.predikat || null,
-          hasKesehatan: s.kesehatan.length > 0,
-          jumlahPelanggaran: s._count.pelanggaran,
-        })),
+        santriList: santriList.map((s) => {
+          const p = s.pengasuhan[0];
+          const k = s.kesehatan[0];
+          const pel = s.pelanggaran[0];
+          return {
+            id: s.id,
+            nama: s.nama_lengkap,
+            nis: s.nis,
+            kelas: s.kelas?.nama || "-",
+            kamarAktif: s.kamar_aktif || "",
+            musyrifId: s.musyrif_id || "",
+            musyrifNama: s.musyrif?.nama_lengkap || "-",
+            hasPengasuhan: Boolean(p),
+            pengasuhanCatatan: p?.catatan_musyrif || null,
+            arabPredikat: s.keaktifan_arab[0]?.predikat || null,
+            hasKesehatan: Boolean(k),
+            kesehatanLatest: k
+              ? {
+                  riwayatSakit: k.riwayat_sakit || null,
+                  tinggiBadan: k.tinggi_badan || null,
+                  beratBadan: k.berat_badan || null,
+                }
+              : null,
+            jumlahPelanggaran: s._count.pelanggaran,
+            pelanggaranLatest: pel
+              ? {
+                  pelanggaran: pel.pelanggaran,
+                  sanksi: pel.sanksi,
+                  kategori: pel.kategori,
+                }
+              : null,
+          };
+        }),
         musyrifList,
       });
     }
@@ -155,8 +176,8 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const catatanCheck = validateCatatanMusyrif(catatan_musyrif);
-      if (!catatanCheck.valid || !catatanCheck.normalized) {
+      const catatanCheck = validateCatatanMusyrifMap(catatan_musyrif);
+      if (!catatanCheck.valid || !catatanCheck.normalizedJson) {
         return NextResponse.json({ success: false, error: catatanCheck.error }, { status: 400 });
       }
 
@@ -183,7 +204,7 @@ export async function POST(req: NextRequest) {
           kepatuhan_kedisiplinan,
           ibadah_akhlak,
           mentoring_mulahadzoh,
-          catatan_musyrif: catatanCheck.normalized,
+          catatan_musyrif: catatanCheck.normalizedJson,
         },
         create: {
           santri_id,
@@ -197,7 +218,7 @@ export async function POST(req: NextRequest) {
           kepatuhan_kedisiplinan,
           ibadah_akhlak,
           mentoring_mulahadzoh,
-          catatan_musyrif: catatanCheck.normalized,
+          catatan_musyrif: catatanCheck.normalizedJson,
         },
       });
 

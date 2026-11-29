@@ -151,7 +151,7 @@ export default function WaliKelasHubPage() {
 
   return (
     <div className="p-3 sm:p-5 md:p-6 lg:p-7 max-w-7xl mx-auto flex flex-col gap-5 pb-20 w-full">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-800 rounded-2xl sm:rounded-3xl p-5 sm:p-7 text-white shadow-lg">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-br from-[#5d0719] via-[#7f0b23] to-[#991b1b] rounded-2xl sm:rounded-3xl p-5 sm:p-7 text-white shadow-lg">
         <div>
           <h1 className="text-xl sm:text-2xl md:text-3xl font-black m-0 flex items-center gap-3">
             <Users size={28} /> Hub Wali Kelas
@@ -294,7 +294,7 @@ export default function WaliKelasHubPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(s)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 px-3 py-1.5 text-[11px] font-bold text-white"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#7f0b23] hover:bg-[#5d0719] px-3 py-1.5 text-[11px] font-bold text-white"
                       >
                         <Edit3 size={13} /> Input / Edit
                       </button>

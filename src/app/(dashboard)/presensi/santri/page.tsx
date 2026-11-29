@@ -883,7 +883,7 @@ function PresensiSantriInner() {
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             {santri.map((s, idx) => {
               const currentStatus = statusMap[s.id] || "hadir";
-              const needsKet = currentStatus !== "hadir";
+              const needsKet = currentStatus === "sakit" || currentStatus === "izin";
 
               return (
                 <div
@@ -1008,7 +1008,7 @@ function PresensiSantriInner() {
                     })}
                   </div>
 
-                  {/* Keterangan field — muncul jika bukan hadir */}
+                  {/* Keterangan field — muncul hanya untuk sakit & izin */}
                   {needsKet && (
                     <div style={{ marginTop: 2 }}>
                       <label
@@ -1027,9 +1027,7 @@ function PresensiSantriInner() {
                         placeholder={
                           currentStatus === "sakit"
                             ? "Contoh: Demam, istirahat di asrama/klinik..."
-                            : currentStatus === "izin"
-                            ? "Contoh: Pulang acara keluarga..."
-                            : "Contoh: Tidak ada keterangan..."
+                            : "Contoh: Pulang acara keluarga..."
                         }
                         value={keteranganMap[s.id] || ""}
                         onChange={(e) => setKeterangan(s.id, e.target.value)}

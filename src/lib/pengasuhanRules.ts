@@ -30,6 +30,8 @@ export const PENGASUHAN_ASPEK = [
 
 export type PengasuhanAspekKey = (typeof PENGASUHAN_ASPEK)[number]["key"];
 
+export type PengasuhanCatatanMap = Record<PengasuhanAspekKey, string>;
+
 export const CATATAN_MUSYRIF_PREFIXES = [
   "Selalu terlihat ",
   "Terkadang ",
@@ -65,4 +67,74 @@ export function validateCatatanMusyrif(catatan: string): {
   }
 
   return { valid: true, normalized: `${matchedPrefix}${rest}` };
+}
+
+export function parseCatatanMusyrifMap(
+  raw: string | Record<string, string> | null | undefined
+): { isPerAspek: boolean; map: Partial<PengasuhanCatatanMap>; legacyText?: string } {
+  if (!raw) return { isPerAspek: true, map: {} };
+  if (typeof raw === "object") {
+    const map: Partial<PengasuhanCatatanMap> = {};
+    for (const aspek of PENGASUHAN_ASPEK) {
+      if (typeof raw[aspek.key] === "string") map[aspek.key] = raw[aspek.key];
+    }
+    return { isPerAspek: true, map };
+  }
+  const trimmed = raw.trim();
+  if (trimmed.startsWith("{")) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const map: Partial<PengasuhanCatatanMap> = {};
+        for (const aspek of PENGASUHAN_ASPEK) {
+          if (typeof parsed[aspek.key] === "string") map[aspek.key] = parsed[aspek.key];
+        }
+        return { isPerAspek: true, map };
+      }
+    } catch {
+      // fall through as legacy text
+    }
+  }
+  return { isPerAspek: false, map: {}, legacyText: trimmed };
+}
+
+export function validateCatatanMusyrifMap(input: unknown): {
+  valid: boolean;
+  error?: string;
+  normalizedJson?: string;
+} {
+  if (typeof input === "string") {
+    const trimmed = input.trim();
+    if (!trimmed.startsWith("{")) {
+      return validateCatatanMusyrif(trimmed).valid
+        ? { valid: true, normalizedJson: validateCatatanMusyrif(trimmed).normalized }
+        : validateCatatanMusyrif(trimmed);
+    }
+    try {
+      input = JSON.parse(trimmed);
+    } catch {
+      return { valid: false, error: "Format catatan musyrif tidak valid." };
+    }
+  }
+
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return { valid: false, error: "Catatan tambahan musyrif untuk 6 poin aspek wajib diisi." };
+  }
+
+  const obj = input as Record<string, unknown>;
+  const normalizedMap: Record<string, string> = {};
+
+  for (const aspek of PENGASUHAN_ASPEK) {
+    const val = typeof obj[aspek.key] === "string" ? (obj[aspek.key] as string) : "";
+    const check = validateCatatanMusyrif(val);
+    if (!check.valid || !check.normalized) {
+      return {
+        valid: false,
+        error: `Catatan pada poin "${aspek.label}": ${check.error}`,
+      };
+    }
+    normalizedMap[aspek.key] = check.normalized;
+  }
+
+  return { valid: true, normalizedJson: JSON.stringify(normalizedMap) };
 }
