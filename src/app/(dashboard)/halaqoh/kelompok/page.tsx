@@ -76,7 +76,7 @@ export default function HalaqohKelompokPage() {
         fetch("/api/halaqoh/kelompok"),
         fetch("/api/halaqoh/master"),
         fetch("/api/profile"),
-        fetch("/api/master/guru")
+        fetch("/api/halaqoh/pengampu")
       ]);
       const kData = await kRes.json();
       const sData = await sRes.json();
