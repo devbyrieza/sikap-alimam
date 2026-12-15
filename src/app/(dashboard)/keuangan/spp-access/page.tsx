@@ -74,11 +74,11 @@ export default function SppAccessPage() {
   const totalAktif = waliList.filter(w => !w.spp_access_blocked).length;
 
   return (
-    <div style={{ maxWidth: 960, margin: "0 auto", padding: "24px 16px", fontFamily: "inherit" }}>
+    <div style={{ maxWidth: 960, margin: "0 auto", padding: "16px 12px 32px", fontFamily: "inherit", boxSizing: "border-box", width: "100%" }}>
       {/* Header */}
       <div style={{
         background: "linear-gradient(135deg, #550000 0%, #7a0000 100%)", color: "white",
-        borderRadius: 20, padding: "24px 28px", marginBottom: 24,
+        borderRadius: 20, padding: "clamp(16px, 4vw, 24px) clamp(16px, 4vw, 28px)", marginBottom: 24,
         boxShadow: "0 8px 32px rgba(85,0,0,0.3)"
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -86,7 +86,7 @@ export default function SppAccessPage() {
             <CreditCard size={24} />
           </div>
           <div>
-            <h1 style={{ margin: 0, fontSize: 20, fontWeight: 800 }}>Kelola Akses SPP Wali Santri</h1>
+            <h1 style={{ margin: 0, fontSize: "clamp(17px, 4vw, 20px)", fontWeight: 800 }}>Kelola Akses SPP Wali Santri</h1>
             <p style={{ margin: "2px 0 0", fontSize: 13, opacity: 0.8 }}>
               Blokir atau aktifkan akses SIKAP berdasarkan status pembayaran SPP
             </p>
@@ -95,7 +95,7 @@ export default function SppAccessPage() {
       </div>
 
       {/* Summary Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 14, marginBottom: 24 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 110px), 1fr))", gap: 14, marginBottom: 24 }}>
         {[
           { label: "Total Wali Santri", val: waliList.length, color: "#0284c7", bg: "#f0f9ff" },
           { label: "Akses Aktif", val: totalAktif, color: "#16a34a", bg: "#f0fdf4" },

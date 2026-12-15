@@ -277,7 +277,7 @@ export default function HalaqohKelompokPage() {
           {canManage() && <div style={{ fontSize: 12, color: "#94a3b8" }}>Klik tombol "Buat Kelompok" di atas untuk menambahkan.</div>}
         </div>
       ) : (
-        <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))" }}>
+        <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" }}>
           {kelompokList.map(k => {
             const isExpanded = expandedId === k.id;
             const isAdding = addSantriFor === k.id;
@@ -287,8 +287,8 @@ export default function HalaqohKelompokPage() {
 
             return (
               <div key={k.id} style={{ background: "white", borderRadius: 20, border: "1.5px solid #e2e8f0", overflow: "hidden", transition: "all 0.3s ease" }}>
-                <div style={{ padding: "20px 24px", display: "flex", justifyContent: "space-between", cursor: "pointer" }} onClick={() => setExpandedId(isExpanded ? null : k.id)}>
-                  <div>
+                <div style={{ padding: "16px", display: "flex", justifyContent: "space-between", gap: 12, cursor: "pointer" }} onClick={() => setExpandedId(isExpanded ? null : k.id)}>
+                  <div style={{ minWidth: 0 }}>
                                         
                     {k.tingkatan && (
                       <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 8, fontSize: 11, fontWeight: 800, background: "#f8fafc", color: "#475569", border: "1px solid #e2e8f0", marginBottom: 8, marginLeft: 6 }}>
@@ -325,7 +325,7 @@ export default function HalaqohKelompokPage() {
                       )}
                     </div>
                   </div>
-                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8, flexShrink: 0 }}>
                     <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#f8fafc", display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8" }}>
                       {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                     </div>
@@ -336,11 +336,11 @@ export default function HalaqohKelompokPage() {
                 </div>
 
                 {isExpanded && (
-                  <div style={{ borderTop: "1.5px solid #f1f5f9", padding: "20px 24px", background: "white" }}>
+                  <div style={{ borderTop: "1.5px solid #f1f5f9", padding: "16px", background: "white" }}>
                     
                     {/* Toolbar Kelompok (Edit/Hapus) */}
                     {canManage() && (
-                      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
                         <button
                           onClick={() => setAddSantriFor(isAdding ? null : k.id)}
                           style={{ flex: 1, display: "inline-flex", justifyContent: "center", alignItems: "center", gap: 6, background: "#550000", color: "white", padding: "7px 14px", borderRadius: 10, fontSize: 12, fontWeight: 700, border: "none", cursor: "pointer" }}

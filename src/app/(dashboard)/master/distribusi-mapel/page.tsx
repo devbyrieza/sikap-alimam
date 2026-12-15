@@ -186,10 +186,10 @@ export default function DistribusiMapelPage() {
   }
 
   return (
-    <div className="p-6 md:p-8 max-w-[1400px] mx-auto">
+    <div className="p-4 md:p-8 max-w-[1400px] mx-auto">
       
       {/* Header */}
-      <div style={{ background: "linear-gradient(135deg, #7A0000, #4A0000)", color: "white", padding: "32px 36px", borderRadius: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20, boxShadow: "0 10px 25px rgba(0,0,0,0.2)", position: "relative", overflow: "hidden", marginBottom: "32px" }}>
+      <div style={{ background: "linear-gradient(135deg, #7A0000, #4A0000)", color: "white", padding: "clamp(20px, 5vw, 32px) clamp(16px, 5vw, 36px)", borderRadius: 24, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20, boxShadow: "0 10px 25px rgba(0,0,0,0.2)", position: "relative", overflow: "hidden", marginBottom: "32px" }}>
         <div style={{ position:"absolute", top:-40, right:-40, width:200, height:200, borderRadius:"50%", background: "rgba(221,193,146,0.1)", pointerEvents:"none" }} />
         <div style={{ position:"absolute", bottom:-60, right:120, width:160, height:160, borderRadius:"50%", background: "rgba(221,193,146,0.05)", pointerEvents:"none" }} />
         <div style={{ position:"relative", zIndex:1 }}>
@@ -216,7 +216,7 @@ export default function DistribusiMapelPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         {/* Left Col: Teacher List */}
-        <div className="lg:col-span-1 bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl shadow-red-900/5 border border-white overflow-hidden flex flex-col h-[700px]">
+        <div className="lg:col-span-1 bg-white/80 backdrop-blur-xl rounded-3xl shadow-xl shadow-red-900/5 border border-white overflow-hidden flex flex-col h-[420px] lg:h-[700px]">
           <div className="p-6 border-b border-slate-100 bg-white/50">
             <h2 className="font-bold text-slate-800 flex items-center gap-2 text-lg">
               <Users size={20} color="#7A0000" /> Daftar Guru
@@ -251,16 +251,16 @@ export default function DistribusiMapelPage() {
         {/* Right Col: Editor */}
         <div className="lg:col-span-2">
           {selectedGuru ? (
-            <div className="bg-white rounded-3xl shadow-2xl shadow-red-900/5 border border-slate-100 p-8 relative overflow-hidden">
+            <div className="bg-white rounded-3xl shadow-2xl shadow-red-900/5 border border-slate-100 p-5 sm:p-8 relative overflow-hidden">
               <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-[#7A0000] to-[#ddc192]" />
-              <div className="mb-6 pb-6 border-b border-slate-100 flex justify-between items-center mt-2">
-                <div>
-                  <div className="flex items-center gap-4">
+              <div className="mb-6 pb-6 border-b border-slate-100 flex flex-wrap justify-between items-center gap-4 mt-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-4">
                     <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-red-100 to-red-50 flex items-center justify-center text-red-800 font-black text-xl border border-red-200 shadow-sm">
                       {selectedGuru.nama_lengkap.charAt(0)}
                     </div>
                     <div>
-                      <h2 className="text-2xl font-black text-slate-800">{selectedGuru.nama_lengkap}</h2>
+                      <h2 className="break-words text-lg font-black text-slate-800 sm:text-2xl">{selectedGuru.nama_lengkap}</h2>
                   <p className="text-sm text-slate-500 mt-1 font-medium flex items-center gap-2">
                         <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md text-xs">NIP: {selectedGuru.nip || "-"}</span>
                       </p>
@@ -283,8 +283,8 @@ export default function DistribusiMapelPage() {
 
               <div className="space-y-4 mb-6">
                 {assignments.map((asgn, i) => (
-                  <div key={i} className="flex gap-4 items-center bg-slate-50 p-4 rounded-2xl border border-slate-200">
-                    <div className="flex-1">
+                  <div key={i} className="flex flex-wrap gap-3 sm:gap-4 items-end bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div className="flex-1 min-w-[140px]">
                       <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Kelas</label>
                       <select 
                         value={asgn.kelas_id}
@@ -295,7 +295,7 @@ export default function DistribusiMapelPage() {
                         {kelas.map(k => <option key={k.id} value={k.id}>{k.nama}</option>)}
                       </select>
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-[140px]">
                       <label className="text-xs font-bold text-slate-500 uppercase mb-1 block">Mata Pelajaran</label>
                       <select 
                         value={asgn.mapel_id}
@@ -310,7 +310,7 @@ export default function DistribusiMapelPage() {
                     </div>
                     <button 
                       onClick={() => removeAssignment(i)}
-                      className="mt-5 p-3 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
+                      className="p-3 text-red-500 hover:bg-red-50 rounded-xl transition-colors"
                       title="Hapus"
                     >
                       <Trash2 size={18} />

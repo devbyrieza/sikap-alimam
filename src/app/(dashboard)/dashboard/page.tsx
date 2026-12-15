@@ -49,7 +49,7 @@ function SectionCard({ title, icon: Icon, iconClass, href, linkLabel, children }
   title: string; icon: LucideIcon; iconClass: string; href?: string; linkLabel?: string; children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col rounded-3xl border border-[#ebdcc3] bg-white p-6 shadow-sm shadow-primary/5">
+    <section className="flex flex-col rounded-3xl border border-[#ebdcc3] bg-white p-4 shadow-sm shadow-primary/5 sm:p-6">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
           <Icon size={18} className={iconClass} /> {title}

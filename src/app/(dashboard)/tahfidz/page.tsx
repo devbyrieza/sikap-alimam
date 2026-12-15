@@ -265,7 +265,7 @@ export default function TahfidzPage() {
         boxShadow: "0 10px 30px rgba(85, 0, 0, 0.35)"
       }}>
         <div>
-          <h1 style={{ fontSize: "28px", fontWeight: "bold", margin: 0, display: "flex", alignItems: "center", gap: "8px" }}>
+          <h1 style={{ fontSize: "clamp(20px, 4vw, 28px)", fontWeight: "bold", margin: 0, display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
             <BookOpen size={28} /> Jurnal Tahfidz
           </h1>
           <p style={{ marginTop: "8px", opacity: 0.9, fontSize: "16px" }}>Input capaian harian, ziyadah, dan ujian hafalan santri</p>

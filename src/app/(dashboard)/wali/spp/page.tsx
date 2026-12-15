@@ -423,14 +423,16 @@ export default function WaliSppPage() {
           className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-3.5 py-2 text-xs font-bold text-slate-700 shadow-sm transition-all hover:bg-white hover:text-[#550000]"
         >
           <ArrowLeft size={14} />
-          <span>Kembali ke Beranda</span>
+          <span className="sm:hidden">Kembali</span>
+          <span className="hidden sm:inline">Kembali ke Beranda</span>
         </Link>
         <Link
           href={`/wali/rapor?santri_id=${selectedSantriId}`}
           className="inline-flex items-center gap-2 rounded-xl bg-white/90 px-3.5 py-2 text-xs font-bold text-[#550000] shadow-sm transition-all hover:bg-[#550000] hover:text-white"
         >
           <FileText size={14} />
-          <span>Buka Lembar Rapor &rarr;</span>
+          <span className="sm:hidden">Rapor</span>
+          <span className="hidden sm:inline">Buka Lembar Rapor &rarr;</span>
         </Link>
       </div>
 

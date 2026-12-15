@@ -149,12 +149,12 @@ export default function MasterMapelPage() {
   }, [mapel, activeKelasTab, filterKategori, searchQuery]);
 
   return (
-    <div style={{ padding: "24px 28px", maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+    <div style={{ padding: "clamp(12px, 4vw, 24px) clamp(12px, 5vw, 28px)", maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24, width: "100%", boxSizing: "border-box" }}>
 
       {/* ── Hero Banner ─────────────────────────────────────────────────────── */}
       <div style={{
         background: "linear-gradient(135deg, #3b0000 0%, #550000 60%, #7a0000 100%)",
-        borderRadius: 24, padding: "32px 36px", color: "white",
+        borderRadius: 24, padding: "clamp(20px, 5vw, 32px) clamp(16px, 5vw, 36px)", color: "white",
         display: "flex", justifyContent: "space-between", alignItems: "center",
         flexWrap: "wrap", gap: 20,
         boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
@@ -164,7 +164,7 @@ export default function MasterMapelPage() {
         <div style={{ position:"absolute", bottom:-60, right:120, width:160, height:160, borderRadius:"50%", background:"rgba(221,193,146,0.05)", pointerEvents:"none" }} />
         
         <div style={{ position:"relative", zIndex:1 }}>
-          <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:8 }}>
+          <div style={{ display:"flex", alignItems:"center", flexWrap:"wrap", gap:12, marginBottom:8 }}>
             <BookOpen size={32} color="#ddc192" />
             <h1 style={{ margin:0, fontSize:26, fontWeight:800, letterSpacing:"-0.3px" }}>Master Data Mata Pelajaran</h1>
           </div>
@@ -188,7 +188,7 @@ export default function MasterMapelPage() {
       </div>
 
       {/* ── Filters & Tabs ─────────────────────────────────────────────────── */}
-      <div style={{ background:"white", borderRadius:16, padding:"16px 20px", border:"1px solid #f1f5f9", boxShadow:"0 2px 8px rgba(0,0,0,0.06)", display:"flex", flexWrap:"wrap", gap:16, alignItems:"center", justifyContent:"space-between" }}>
+      <div style={{ background:"white", borderRadius:16, padding:"clamp(12px, 4vw, 16px) clamp(12px, 4vw, 20px)", border:"1px solid #f1f5f9", boxShadow:"0 2px 8px rgba(0,0,0,0.06)", display:"flex", flexWrap:"wrap", gap:12, alignItems:"center", justifyContent:"space-between" }}>
         
         {/* Kelas Tabs */}
         <div style={{ display:"flex", gap:8, overflowX:"auto" }}>
@@ -225,7 +225,7 @@ export default function MasterMapelPage() {
       {/* ── Add Form ─────────────────────────────────────────────────────────── */}
       {isAdding && (
         <div style={{
-          background:"#f0f9ff", borderRadius:20, padding:"28px 32px",
+          background:"#f0f9ff", borderRadius:20, padding:"clamp(16px, 5vw, 28px) clamp(16px, 5vw, 32px)",
           border:"2px solid #bae6fd", boxShadow:"0 4px 20px rgba(3,105,161,0.08)" }}>
           <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:20 }}>
             <Sparkles size={20} color="#0284c7" />

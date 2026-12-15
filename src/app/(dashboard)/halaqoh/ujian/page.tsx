@@ -427,7 +427,7 @@ export default function UjianTahfidzPage() {
             <div style={{ width: 7, height: 7, borderRadius: "50%", background: "#ddc192", boxShadow: "0 0 6px rgba(221, 193, 146, 0.9)" }} />
             <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.5px", color: "#fdf8f0", textTransform: "uppercase" }}>Pengujian Tahfidz Santri</span>
           </div>
-          <h1 style={{ fontSize: "clamp(20px, 4vw, 30px)", fontWeight: 800, margin: 0, display: "flex", alignItems: "center", gap: 10, color: "white" }}>
+          <h1 style={{ fontSize: "clamp(20px, 4vw, 30px)", fontWeight: 800, margin: 0, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10, color: "white" }}>
             <Award size={26} color="#ddc192" /> Ujian Tahfidz &amp; Itqon
           </h1>
           <p style={{ marginTop: "6px", color: "rgba(253, 248, 240, 0.9)", fontSize: 14, margin: "6px 0 0" }}>
@@ -585,7 +585,7 @@ export default function UjianTahfidzPage() {
               ) : (
                 <>
                   <div>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 16 }}>
                   <SurahPicker surahList={surahList} selected={selectedSurah} onSelect={(s) => { setSelectedSurah(s); setSelectedSurahAkhir(s); }} label="Dari Surah" />
                   <SurahPicker surahList={surahList} selected={selectedSurahAkhir} onSelect={setSelectedSurahAkhir} label="Sampai Surah" />
                 </div>
@@ -601,7 +601,7 @@ export default function UjianTahfidzPage() {
 
             {/* Ayat Dari & Sampai */}
             {selectedSurah && jenisUjian !== "ujian_itqon" && (
-              <div style={{ background: "#f8fafc", borderRadius: 16, padding: 18, border: "1.5px solid #e2e8f0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+              <div style={{ background: "#f8fafc", borderRadius: 16, padding: 18, border: "1.5px solid #e2e8f0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 14 }}>
                 {/* Dari Ayat */}
                 <div>
                   <label style={labelStyle}>Dari Ayat</label>

@@ -316,13 +316,13 @@ export default function MasterSantriPage() {
   };
 
   return (
-    <div style={{ padding: "0 28px 48px", maxWidth: 1200, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+    <div style={{ padding: "0 clamp(12px, 5vw, 28px) 48px", maxWidth: 1200, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24, width: "100%", boxSizing: "border-box" }}>
       {/* ── 1. Hero Banner (Platinum Standard) ─────────────────────────────────── */}
       <div
         style={{
           background: "linear-gradient(135deg, #3b0000 0%, #550000 60%, #7a0000 100%)",
           borderRadius: 24,
-          padding: "32px 36px",
+          padding: "clamp(20px, 5vw, 32px) clamp(16px, 5vw, 36px)",
           color: "white",
           display: "flex",
           justifyContent: "space-between",
@@ -413,7 +413,7 @@ export default function MasterSantriPage() {
         style={{
           background: "white",
           borderRadius: 20,
-          padding: "20px 24px",
+          padding: "clamp(12px, 4vw, 20px) clamp(12px, 4vw, 24px)",
           border: "1px solid #f1f5f9",
           boxShadow: "0 2px 12px rgba(0,0,0,0.04)",
           display: "flex",
@@ -423,7 +423,7 @@ export default function MasterSantriPage() {
       >
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
           {/* Search Box */}
-          <div style={{ position: "relative", flex: 1, minWidth: 260 }}>
+          <div style={{ position: "relative", flex: "1 1 220px", minWidth: 0 }}>
             <Search size={16} color="#94a3b8" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
             <input
               type="text"
@@ -738,7 +738,7 @@ export default function MasterSantriPage() {
             <div
               style={{
                 background: "linear-gradient(135deg, #550000 0%, #7a0000 100%)",
-                padding: "20px 24px",
+                padding: "clamp(12px, 4vw, 20px) clamp(12px, 4vw, 24px)",
                 color: "white",
                 display: "flex",
                 alignItems: "center",
@@ -771,7 +771,7 @@ export default function MasterSantriPage() {
                 <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 8 }}>
                   Pilih Status Baru
                 </label>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 10 }}>
                   {[
                     { id: "aktif", label: "Aktif", desc: "Santri kembali aktif KBM" },
                     { id: "dikeluarkan", label: "Dikeluarkan (DO)", desc: "Pelanggaran berat / SK Mudir" },
@@ -1074,7 +1074,7 @@ export default function MasterSantriPage() {
                 <input value={formSantri.nama_lengkap} onChange={e => setFormSantri({...formSantri, nama_lengkap: e.target.value})} placeholder="Cth: Muhammad Rizky" style={{ width: "100%", padding: "12px 16px", borderRadius: 12, border: "1px solid #cbd5e1", fontSize: 14 }} />
               </div>
               
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 16 }}>
                 <div>
                   <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#334155", marginBottom: 6 }}>NIS (Lokal) <span style={{ color: "red" }}>*</span></label>
                   <input value={formSantri.nis} onChange={e => setFormSantri({...formSantri, nis: e.target.value})} placeholder="Nomor Induk Yayasan" style={{ width: "100%", padding: "12px 16px", borderRadius: 12, border: "1px solid #cbd5e1", fontSize: 14 }} />
@@ -1085,7 +1085,7 @@ export default function MasterSantriPage() {
                 </div>
               </div>
 
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 16 }}>
                 <div>
                   <label style={{ display: "block", fontSize: 13, fontWeight: 700, color: "#334155", marginBottom: 6 }}>Kelas <span style={{ color: "red" }}>*</span></label>
                   <select value={formSantri.kelas_id} onChange={e => setFormSantri({...formSantri, kelas_id: e.target.value})} style={{ width: "100%", padding: "12px 16px", borderRadius: 12, border: "1px solid #cbd5e1", fontSize: 14, background: "white" }}>

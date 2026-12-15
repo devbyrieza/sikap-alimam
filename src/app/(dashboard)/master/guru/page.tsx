@@ -240,12 +240,12 @@ export default function MasterGuruPage() {
   };
 
   return (
-    <div style={{ padding: "24px 28px", maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+    <div style={{ padding: "clamp(12px, 4vw, 24px) clamp(12px, 5vw, 28px)", maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24, width: "100%", boxSizing: "border-box" }}>
 
       {/* ── Hero Banner ─────────────────────────────────────────────────────── */}
       <div style={{
         background: "linear-gradient(135deg, #3b0000 0%, #550000 60%, #7a0000 100%)",
-        borderRadius: 24, padding: "32px 36px", color: "white",
+        borderRadius: 24, padding: "clamp(20px, 5vw, 32px) clamp(16px, 5vw, 36px)", color: "white",
         display: "flex", justifyContent: "space-between", alignItems: "center",
         flexWrap: "wrap", gap: 20,
         boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
@@ -255,7 +255,7 @@ export default function MasterGuruPage() {
         <div style={{ position:"absolute", bottom:-60, right:120, width:160, height:160, borderRadius:"50%", background:"rgba(221,193,146,0.05)", pointerEvents:"none" }} />
         
         <div style={{ position:"relative", zIndex:1 }}>
-          <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:8 }}>
+          <div style={{ display:"flex", alignItems:"center", flexWrap:"wrap", gap:12, marginBottom:8 }}>
             <Users size={32} color="#ddc192" />
             <h1 style={{ margin:0, fontSize:26, fontWeight:800, letterSpacing:"-0.3px" }}>Master Data Guru</h1>
           </div>
@@ -281,7 +281,7 @@ export default function MasterGuruPage() {
       {/* ── Add Form ─────────────────────────────────────────────────────────── */}
       {isAdding && (
         <div style={{
-          background:"#ecfdf5", borderRadius:20, padding:"28px 32px",
+          background:"#ecfdf5", borderRadius:20, padding:"clamp(16px, 5vw, 28px) clamp(16px, 5vw, 32px)",
           border:"2px solid #a7f3d0", boxShadow:"0 4px 20px rgba(5,150,105,0.08)" }}>
           <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:20 }}>
             <Sparkles size={20} color="#059669" />
@@ -473,7 +473,7 @@ export default function MasterGuruPage() {
       ) : guru.length === 0 ? (
         <div style={{ padding:48, textAlign:"center", color:"#94a3b8" }}>Belum ada data guru.</div>
       ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))", gap: 24 }}>
           {guru.map(g => (
             <div key={g.id} style={{
               background: "white", borderRadius: 20, padding: 24,

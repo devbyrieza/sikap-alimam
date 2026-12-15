@@ -310,7 +310,7 @@ export default function MonitoringUjianPage() {
               </span>
             </div>
 
-            <h1 style={{ fontSize: 26, fontWeight: 900, margin: 0, letterSpacing: "-0.02em", display: "flex", alignItems: "center", gap: 10 }}>
+            <h1 style={{ fontSize: "clamp(20px, 4vw, 26px)", fontWeight: 900, margin: 0, letterSpacing: "-0.02em", display: "flex", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
               <Award size={28} /> Monitoring Kelengkapan Ujian Tahfidz
             </h1>
             <p style={{ margin: "6px 0 0", fontSize: 13, opacity: 0.9, maxWidth: 650, lineHeight: 1.5 }}>
@@ -886,7 +886,7 @@ export default function MonitoringUjianPage() {
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 16 }}>
             {data?.rekap_musyrif?.map(m => {
               const isTuntas = m.is_tuntas_pra_target;
               return (

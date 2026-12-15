@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   HeartHandshake,
   Languages,
@@ -8,7 +8,6 @@ import {
   Stethoscope,
   Search,
   Save,
-  Plus,
   Trash2,
   X,
   Loader2,
@@ -92,6 +91,37 @@ export default function PengasuhanPage() {
   const [telinga, setTelinga] = useState("Rapi");
   const [gigi, setGigi] = useState("Rapi");
   const [catatanGizi, setCatatanGizi] = useState("");
+  const detailReqRef = useRef(0);
+  const activeSantriIdRef = useRef<string | null>(null);
+
+  const resetDetailState = () => {
+    setKamarAktif("");
+    setMusyrifId("");
+    setAspekScores({
+      kebersihan_diri_kamar: "Baik",
+      kerapian_diri_barang: "Baik",
+      kemandirian: "Baik",
+      kepatuhan_kedisiplinan: "Baik",
+      ibadah_akhlak: "Baik",
+      mentoring_mulahadzoh: "Baik",
+    });
+    setCatatanMap(createEmptyCatatanMap());
+    setArabPredikat("Baik");
+    setArabCatatan("");
+    setPelanggaranList([]);
+    setPelanggaranTanggal(new Date().toISOString().slice(0, 10));
+    setPelanggaranTeks("");
+    setPelanggaranSanksi("");
+    setPelanggaranKategori("ringan");
+    setTinggiBadan("");
+    setBeratBadan("");
+    setRiwayatSakit("");
+    setRambut("Rapi");
+    setKuku("Rapi");
+    setTelinga("Rapi");
+    setGigi("Rapi");
+    setCatatanGizi("");
+  };
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -118,9 +148,12 @@ export default function PengasuhanPage() {
   }, [loadList]);
 
   const openSantri = async (s: any, initialTab: ActiveTab = "pengasuhan") => {
+    const reqId = ++detailReqRef.current;
+    activeSantriIdRef.current = s.id;
     setSelectedSantri(s);
     setActiveTab(initialTab);
     setToast(null);
+    resetDetailState();
     setDetailLoading(true);
     try {
       const res = await fetch(
@@ -129,56 +162,72 @@ export default function PengasuhanPage() {
         )}&tahun_ajaran=${encodeURIComponent(tahunAjaran)}`
       );
       const json = await res.json();
-      if (json.success && json.data) {
-        const d = json.data;
-        setKamarAktif(d.santri?.kamarAktif || "");
-        setMusyrifId(d.santri?.musyrifId || "");
+      if (reqId !== detailReqRef.current) return;
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error || "Gagal memuat detail santri");
+      }
+      const d = json.data;
+      setKamarAktif(d.santri?.kamarAktif || "");
+      setMusyrifId(d.santri?.musyrifId || "");
 
-        if (d.pengasuhan) {
-          setAspekScores({
-            kebersihan_diri_kamar: d.pengasuhan.kebersihan_diri_kamar,
-            kerapian_diri_barang: d.pengasuhan.kerapian_diri_barang,
-            kemandirian: d.pengasuhan.kemandirian,
-            kepatuhan_kedisiplinan: d.pengasuhan.kepatuhan_kedisiplinan,
-            ibadah_akhlak: d.pengasuhan.ibadah_akhlak,
-            mentoring_mulahadzoh: d.pengasuhan.mentoring_mulahadzoh,
-          });
-          const parsed = parseCatatanMusyrifMap(d.pengasuhan.catatan_musyrif);
-          const nextMap = createEmptyCatatanMap();
-          if (parsed.isPerAspek) {
-            for (const aspek of PENGASUHAN_ASPEK) {
-              const val = parsed.map[aspek.key] || "";
-              nextMap[aspek.key] = splitCatatanPrefix(val);
-            }
-          } else if (parsed.legacyText) {
-            nextMap[PENGASUHAN_ASPEK[0].key] = splitCatatanPrefix(parsed.legacyText);
+      if (d.pengasuhan) {
+        setAspekScores({
+          kebersihan_diri_kamar: d.pengasuhan.kebersihan_diri_kamar,
+          kerapian_diri_barang: d.pengasuhan.kerapian_diri_barang,
+          kemandirian: d.pengasuhan.kemandirian,
+          kepatuhan_kedisiplinan: d.pengasuhan.kepatuhan_kedisiplinan,
+          ibadah_akhlak: d.pengasuhan.ibadah_akhlak,
+          mentoring_mulahadzoh: d.pengasuhan.mentoring_mulahadzoh,
+        });
+        const parsed = parseCatatanMusyrifMap(d.pengasuhan.catatan_musyrif);
+        const nextMap = createEmptyCatatanMap();
+        if (parsed.isPerAspek) {
+          for (const aspek of PENGASUHAN_ASPEK) {
+            const val = parsed.map[aspek.key] || "";
+            nextMap[aspek.key] = splitCatatanPrefix(val);
           }
-          setCatatanMap(nextMap);
-        } else {
-          setCatatanMap(createEmptyCatatanMap());
+        } else if (parsed.legacyText) {
+          nextMap[PENGASUHAN_ASPEK[0].key] = splitCatatanPrefix(parsed.legacyText);
         }
+        setCatatanMap(nextMap);
+      } else {
+        setCatatanMap(createEmptyCatatanMap());
+      }
 
-        setArabPredikat(d.keaktifanArab?.predikat || "Baik");
-        setArabCatatan(d.keaktifanArab?.catatan || "");
-        setPelanggaranList(d.pelanggaran || []);
+      setArabPredikat(d.keaktifanArab?.predikat || "Baik");
+      setArabCatatan(d.keaktifanArab?.catatan || "");
+      setPelanggaranList(d.pelanggaran || []);
 
-        const latestKes = d.kesehatan?.[0];
-        setTinggiBadan(latestKes?.tinggi_badan != null ? String(latestKes.tinggi_badan) : "");
-        setBeratBadan(latestKes?.berat_badan != null ? String(latestKes.berat_badan) : "");
-        setRiwayatSakit(latestKes?.riwayat_sakit || "");
-        setRambut(latestKes?.penilaian_rambut || "Rapi");
-        setKuku(latestKes?.penilaian_kuku || "Rapi");
-        setTelinga(latestKes?.penilaian_telinga || "Rapi");
-        setGigi(latestKes?.penilaian_gigi || "Rapi");
-        setCatatanGizi(latestKes?.catatan_gizi_kesehatan || "");
+      const latestKes = d.kesehatan?.[0];
+      setTinggiBadan(latestKes?.tinggi_badan != null ? String(latestKes.tinggi_badan) : "");
+      setBeratBadan(latestKes?.berat_badan != null ? String(latestKes.berat_badan) : "");
+      setRiwayatSakit(latestKes?.riwayat_sakit || "");
+      setRambut(latestKes?.penilaian_rambut || "Rapi");
+      setKuku(latestKes?.penilaian_kuku || "Rapi");
+      setTelinga(latestKes?.penilaian_telinga || "Rapi");
+      setGigi(latestKes?.penilaian_gigi || "Rapi");
+      setCatatanGizi(latestKes?.catatan_gizi_kesehatan || "");
+    } catch (err: any) {
+      if (reqId === detailReqRef.current) {
+        setToast({ type: "error", msg: err?.message || "Gagal memuat detail santri" });
       }
     } finally {
-      setDetailLoading(false);
+      if (reqId === detailReqRef.current) {
+        setDetailLoading(false);
+      }
     }
+  };
+
+  const closeModal = () => {
+    detailReqRef.current += 1;
+    activeSantriIdRef.current = null;
+    setSelectedSantri(null);
+    setDetailLoading(false);
   };
 
   const postAction = async (payload: Record<string, any>) => {
     if (!selectedSantri) return;
+    const targetSantriId = selectedSantri.id;
     setSaving(true);
     setToast(null);
     try {
@@ -187,7 +236,7 @@ export default function PengasuhanPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...payload,
-          santri_id: selectedSantri.id,
+          santri_id: targetSantriId,
           semester,
           tahun_ajaran: tahunAjaran,
         }),
@@ -196,11 +245,15 @@ export default function PengasuhanPage() {
       if (!res.ok || !json.success) {
         throw new Error(json.error || "Gagal menyimpan data");
       }
-      setToast({ type: "success", msg: json.message || "Berhasil disimpan." });
+      if (activeSantriIdRef.current === targetSantriId) {
+        setToast({ type: "success", msg: json.message || "Berhasil disimpan." });
+      }
       loadList();
       return json;
     } catch (err: any) {
-      setToast({ type: "error", msg: err?.message || "Gagal menyimpan data" });
+      if (activeSantriIdRef.current === targetSantriId) {
+        setToast({ type: "error", msg: err?.message || "Gagal menyimpan data" });
+      }
       return null;
     } finally {
       setSaving(false);
@@ -395,13 +448,13 @@ export default function PengasuhanPage() {
       {selectedSantri && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
-          onClick={() => setSelectedSantri(null)}
+          onClick={closeModal}
         >
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-2xl rounded-3xl bg-white shadow-2xl overflow-hidden flex flex-col max-h-[92vh]"
           >
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between gap-3 sm:px-6">
               <div>
                 <h2 className="text-base font-black text-slate-900">{selectedSantri.nama}</h2>
                 <p className="text-xs text-slate-500">
@@ -410,7 +463,7 @@ export default function PengasuhanPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedSantri(null)}
+                onClick={closeModal}
                 className="p-2 rounded-xl hover:bg-slate-100 text-slate-500"
               >
                 <X size={18} />
@@ -418,7 +471,7 @@ export default function PengasuhanPage() {
             </div>
 
             {/* Tabs */}
-            <div className="px-6 pt-3 border-b border-slate-100 flex flex-wrap gap-2">
+            <div className="px-4 pt-3 border-b border-slate-100 flex flex-wrap gap-2 sm:px-6">
               {[
                 { id: "pengasuhan", label: "Pengasuhan", icon: HeartHandshake },
                 { id: "arab", label: "B. Arab", icon: Languages },
@@ -449,7 +502,7 @@ export default function PengasuhanPage() {
 
             {toast && (
               <div
-                className={`mx-6 mt-4 rounded-xl border px-3.5 py-2.5 text-xs font-bold flex items-center gap-2 ${
+                className={`mx-4 mt-4 rounded-xl border px-3.5 py-2.5 text-xs font-bold flex items-center gap-2 sm:mx-6 ${
                   toast.type === "success"
                     ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                     : "bg-rose-50 border-rose-200 text-rose-800"
@@ -460,7 +513,7 @@ export default function PengasuhanPage() {
               </div>
             )}
 
-            <div className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs flex-1">
               {detailLoading ? (
                 <div className="py-10 flex items-center justify-center gap-2 text-slate-500">
                   <Loader2 size={18} className="animate-spin" /> Memuat detail santri...
@@ -680,8 +733,9 @@ export default function PengasuhanPage() {
                     />
                     <button
                       type="button"
-                      disabled={saving}
+                      disabled={saving || !pelanggaranTeks.trim() || !pelanggaranSanksi.trim()}
                       onClick={async () => {
+                        const targetId = activeSantriIdRef.current;
                         const res = await postAction({
                           action: "pelanggaran",
                           tanggal: pelanggaranTanggal,
@@ -689,19 +743,25 @@ export default function PengasuhanPage() {
                           sanksi: pelanggaranSanksi,
                           kategori: pelanggaranKategori,
                         });
-                        if (res?.data) {
+                        if (res?.data && activeSantriIdRef.current === targetId) {
                           setPelanggaranList((prev) => [res.data, ...prev]);
                           setPelanggaranTeks("");
                           setPelanggaranSanksi("");
                         }
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 px-4 py-2 font-extrabold text-white"
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-rose-700 hover:bg-rose-800 px-4 py-2.5 font-extrabold text-white disabled:opacity-50"
                     >
-                      <Plus size={14} /> Tambah Pelanggaran
+                      {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                      Simpan Pelanggaran
                     </button>
                   </div>
 
                   <div className="space-y-2">
+                    {pelanggaranList.length === 0 && (
+                      <div className="rounded-2xl border border-dashed border-slate-200 p-4 text-center font-semibold text-slate-400">
+                        Belum ada catatan pelanggaran untuk santri ini.
+                      </div>
+                    )}
                     {pelanggaranList.map((p) => (
                       <div
                         key={p.id}
@@ -716,13 +776,16 @@ export default function PengasuhanPage() {
                         </div>
                         <button
                           type="button"
+                          disabled={saving}
+                          title="Hapus catatan pelanggaran"
                           onClick={async () => {
+                            const targetId = activeSantriIdRef.current;
                             const res = await postAction({ action: "hapus_pelanggaran", id: p.id });
-                            if (res) {
+                            if (res && activeSantriIdRef.current === targetId) {
                               setPelanggaranList((prev) => prev.filter((item) => item.id !== p.id));
                             }
                           }}
-                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50"
+                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                         >
                           <Trash2 size={14} />
                         </button>

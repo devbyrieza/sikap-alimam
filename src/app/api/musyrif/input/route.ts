@@ -284,7 +284,15 @@ export async function POST(req: NextRequest) {
     if (action === "hapus_pelanggaran") {
       const { id } = body;
       if (!id) return NextResponse.json({ success: false, error: "id pelanggaran wajib diisi" }, { status: 400 });
-      await prisma.pelanggaranSantri.delete({ where: { id } });
+      const deleted = await prisma.pelanggaranSantri.deleteMany({
+        where: { id, santri_id },
+      });
+      if (deleted.count === 0) {
+        return NextResponse.json(
+          { success: false, error: "Catatan pelanggaran tidak ditemukan untuk santri ini" },
+          { status: 404 }
+        );
+      }
       return NextResponse.json({ success: true, message: "Pelanggaran berhasil dihapus" });
     }
 

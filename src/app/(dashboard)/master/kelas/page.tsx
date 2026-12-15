@@ -130,12 +130,12 @@ export default function MasterKelasPage() {
     totalMapel:  kelas.reduce((s, k) => s + (k._count?.MataPelajaran || 0), 0) };
 
   return (
-    <div style={{ padding: "24px 28px", maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+    <div style={{ padding: "clamp(12px, 4vw, 24px) clamp(12px, 5vw, 28px)", maxWidth: 1100, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24, width: "100%", boxSizing: "border-box" }}>
 
       {/* ── Hero Banner ─────────────────────────────────────────────────────── */}
       <div style={{
         background: "linear-gradient(135deg, #3b0000 0%, #550000 60%, #7a0000 100%)",
-        borderRadius: 24, padding: "32px 36px", color: "white",
+        borderRadius: 24, padding: "clamp(20px, 5vw, 32px) clamp(16px, 5vw, 36px)", color: "white",
         display: "flex", justifyContent: "space-between", alignItems: "center",
         flexWrap: "wrap", gap: 20,
         boxShadow: "0 16px 40px rgba(85,0,0,0.28)",
@@ -145,7 +145,7 @@ export default function MasterKelasPage() {
         <div style={{ position:"absolute", bottom:-60, right:120, width:160, height:160, borderRadius:"50%", background:"rgba(255,255,255,0.04)", pointerEvents:"none" }} />
         
         <div style={{ position:"relative", zIndex:1 }}>
-          <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:8 }}>
+          <div style={{ display:"flex", alignItems:"center", flexWrap:"wrap", gap:12, marginBottom:8 }}>
             <GraduationCap size={32} color="#fca5a5" />
             <h1 style={{ margin:0, fontSize:26, fontWeight:800, letterSpacing:"-0.3px" }}>Master Data Kelas</h1>
           </div>
@@ -190,7 +190,7 @@ export default function MasterKelasPage() {
       {/* ── Add Form ─────────────────────────────────────────────────────────── */}
       {isAdding && (
         <div style={{
-          background:"white", borderRadius:20, padding:"28px 32px",
+          background:"white", borderRadius:20, padding:"clamp(16px, 5vw, 28px) clamp(16px, 5vw, 32px)",
           border:"2px solid #fecaca", boxShadow:"0 4px 20px rgba(124,16,16,0.08)" }}>
           <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:20 }}>
             <Sparkles size={20} color="#7c1010" />
@@ -237,7 +237,7 @@ export default function MasterKelasPage() {
       {/* ── Data Table ───────────────────────────────────────────────────────── */}
       <div style={{ background:"white", borderRadius:20, overflow:"hidden", border:"1px solid #f1f5f9", boxShadow:"0 2px 12px rgba(0,0,0,0.06)" }}>
         {/* Table Header */}
-        <div style={{ padding:"18px 24px", borderBottom:"1px solid #f1f5f9", display:"flex", justifyContent:"space-between", alignItems:"center", background:"#fafafa" }}>
+        <div style={{ padding:"clamp(12px, 4vw, 18px) clamp(12px, 4vw, 24px)", borderBottom:"1px solid #f1f5f9", display:"flex", flexWrap:"wrap", justifyContent:"space-between", alignItems:"center", gap:8, background:"#fafafa" }}>
           <div style={{ fontWeight:700, fontSize:15, color:"#1e293b", display:"flex", alignItems:"center", gap:8 }}>
             <CheckCircle size={16} color="#7c1010" />
             Daftar Kelas Terdaftar

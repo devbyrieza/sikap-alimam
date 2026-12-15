@@ -361,7 +361,8 @@ function TopBar({ santriId, locked, onKirimWA }: { santriId: string; locked: boo
               className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 hover:text-[#550000] active:scale-[0.98] ${focusRing}`}
             >
               <Download size={14} className="text-[#550000]" aria-hidden="true" />
-              <span>Unduh / Cetak PDF</span>
+              <span className="sm:hidden">PDF</span>
+              <span className="hidden sm:inline">Unduh / Cetak PDF</span>
               <span className="sr-only">(buka di tab baru)</span>
             </a>
             <button

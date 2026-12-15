@@ -543,7 +543,7 @@ export default function HalaqohInputPage() {
             <span className="h-[7px] w-[7px] rounded-full bg-[#ddc192] shadow-[0_0_6px_rgba(221,193,146,0.9)]" />
             Pengisian mutabaah harian
           </div>
-          <h1 className="flex items-center gap-2.5 text-[clamp(20px,4vw,30px)] font-extrabold text-white">
+            <h1 className="flex flex-wrap items-center gap-2.5 text-[clamp(20px,4vw,30px)] font-extrabold text-white">
             <BookHeart size={26} color="#ddc192" /> Input catatan halaqoh
           </h1>
           <p className="mt-1.5 text-sm text-[#fdf8f0]/90">

@@ -99,7 +99,7 @@ export default function KelengkapanSantriPage() {
     <div className="p-4 md:p-8 max-w-7xl mx-auto space-y-6">
       {/* Header Banner */}
       <div
-        className="relative overflow-hidden rounded-3xl p-8 text-white shadow-2xl"
+        className="relative overflow-hidden rounded-3xl p-5 text-white shadow-2xl sm:p-8"
         style={{
           background: "linear-gradient(135deg, #550000 0%, #7a0000 100%)",
           boxShadow: "0 20px 40px -10px rgba(85,0,0,0.3)"
@@ -112,12 +112,12 @@ export default function KelengkapanSantriPage() {
                 <ArrowLeft size={16} /> Kembali ke Master Data
               </Link>
             </div>
-            <h1 className="text-3xl md:text-4xl font-black mb-2 tracking-tight">Audit Kelengkapan Data</h1>
+            <h1 className="text-2xl sm:text-3xl md:text-4xl font-black mb-2 tracking-tight">Audit Kelengkapan Data</h1>
             <p className="text-white/80 font-medium max-w-xl leading-relaxed text-sm md:text-base">
               Lengkapi data NIS dan Tanggal Lahir (DDMMYY) yang digunakan sebagai kredensial login default bagi Wali Santri.
             </p>
           </div>
-          <div className="bg-white/10 backdrop-blur-md rounded-2xl p-5 border border-white/20 min-w-[200px]">
+          <div className="w-full bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 sm:w-auto sm:min-w-[200px] sm:p-5">
             <div className="flex items-center gap-3 mb-1">
               <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
                 <Users size={20} className="text-white" />
