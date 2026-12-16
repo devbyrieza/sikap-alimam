@@ -5,6 +5,7 @@ import { getOfficialNis } from "@/lib/officialSantri";
 import { getSession } from "@/lib/auth";
 import { cekStatusSpp } from "@/lib/keuangan";
 import { getPengasuhanBySantri } from "@/lib/pengasuhanData";
+import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
 
 export const dynamic = "force-dynamic";
 
@@ -281,8 +282,15 @@ export async function GET(req: NextRequest) {
             v.jenis === ujianKey,
         );
 
-      // Mode murni PTS / PAS
-      if (hasPeriode("_pas", "pas")) return getVal("pas");
+      // PAS memakai nilai berbobot; PTS tetap murni ujian.
+      if (hasPeriode("_pas", "pas")) {
+        return hitungNilaiAkhirPAS({
+          harian: getVal("harian_pas"),
+          kompetensi: getVal("kompetensi_pas"),
+          sikap: getVal("sikap_pas"),
+          ujian: getVal("pas"),
+        });
+      }
       if (hasPeriode("_pts", "pts")) return getVal("pts");
       if (vals.some((v) => v.jenis === "ujian")) return getVal("ujian");
       return Number(vals[0].nilai);

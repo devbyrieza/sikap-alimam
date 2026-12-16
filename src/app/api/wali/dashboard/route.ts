@@ -5,6 +5,7 @@ import { getOfficialNis } from "@/lib/officialSantri";
 import { getRaporButtonState } from "@/lib/raporStatus";
 import { computeHalaqohSummary } from "@/lib/halaqohSummary";
 import { getStandardMapelName } from "@/lib/mapel";
+import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
 
 export const dynamic = "force-dynamic";
 
@@ -197,6 +198,9 @@ export async function GET(req: NextRequest) {
         mapelId: string;
         mapelNama: string;
         harian: number | null;
+        harianPas: number | null;
+        kompetensiPas: number | null;
+        sikapPas: number | null;
         pts: number | null;
         pas: number | null;
         nilaiAkhir: number | null;
@@ -209,6 +213,9 @@ export async function GET(req: NextRequest) {
         mapelId: n.mapel.id,
         mapelNama: stdName,
         harian: null,
+        harianPas: null,
+        kompetensiPas: null,
+        sikapPas: null,
         pts: null,
         pas: null,
         nilaiAkhir: null,
@@ -216,12 +223,29 @@ export async function GET(req: NextRequest) {
       const val = Number(n.nilai);
       if (n.jenis === "harian" || n.jenis === "harian_pas" || n.jenis === "harian_pts") {
         existing.harian = val;
+        if (n.jenis === "harian_pas") existing.harianPas = val;
+      } else if (n.jenis === "kompetensi_pas") {
+        existing.kompetensiPas = val;
+      } else if (n.jenis === "sikap_pas") {
+        existing.sikapPas = val;
       } else if (n.jenis === "pts") {
         existing.pts = val;
       } else if (n.jenis === "pas" || n.jenis === "ujian_akhir") {
         existing.pas = val;
       }
-      existing.nilaiAkhir = existing.pas ?? existing.pts ?? existing.harian;
+      if (existing.pas !== null) {
+        existing.nilaiAkhir =
+          Math.round(
+            hitungNilaiAkhirPAS({
+              harian: existing.harianPas,
+              kompetensi: existing.kompetensiPas,
+              sikap: existing.sikapPas,
+              ujian: existing.pas,
+            }) * 10
+          ) / 10;
+      } else {
+        existing.nilaiAkhir = existing.pts ?? existing.harian;
+      }
       mapelScoreMap.set(stdName, existing);
     }
 

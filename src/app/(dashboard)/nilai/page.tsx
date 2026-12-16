@@ -20,6 +20,7 @@ import {
 import ModuleTabs from "@/components/ModuleTabs";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getLaporanNilaiAccess } from "@/lib/permissions";
+import { hitungNilaiAkhirPeriode } from "@/lib/nilaiAkhir";
 
 interface Kelas {
   id: string;
@@ -390,18 +391,15 @@ export default function InputNilaiPage() {
   };
 
   const hitungNilaiAkhir = (data: CapaianNilai) => {
-    const h = Number(data.harian) || 0;
-    const k = Number(data.kompetensi) || 0;
-    const s = Number(data.sikap) || 0;
-    const u = Number(data.ujian) || 0;
-    
     // Jika semua kosong, return null
     if (!data.harian && !data.kompetensi && !data.sikap && !data.ujian) return null;
 
-    // MURNI PTS MODE
-    if (data.ujian) return u.toFixed(1);
-
-    return (0.3 * h + 0.2 * k + 0.1 * s + 0.4 * u).toFixed(1);
+    return hitungNilaiAkhirPeriode(periode, {
+      harian: data.harian,
+      kompetensi: data.kompetensi,
+      sikap: data.sikap,
+      ujian: data.ujian,
+    }).toFixed(1);
   };
 
   const handleDeleteMassal = async (santriId: string, santriName: string) => {

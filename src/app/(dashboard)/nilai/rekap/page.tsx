@@ -8,6 +8,7 @@ import { getStandardMapelName } from "@/lib/mapel";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getLaporanNilaiAccess, LaporanNilaiAccess } from "@/lib/permissions";
 import { getJenjangFromKelas } from "@/lib/kelas";
+import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
 
 interface Kelas {
   id: string;
@@ -191,12 +192,20 @@ export default function RekapNilaiPage() {
       return vals.some(v => v.jenis === `harian${suffix}` || v.jenis === `kompetensi${suffix}` || v.jenis === `sikap${suffix}` || v.jenis === ujianKey);
     };
 
-    // MURNI PTS / PAS MODE
     const calcFormula = (suffix: string, ujianKey: string) => {
+      if (suffix === "_pas") {
+        return hitungNilaiAkhirPAS({
+          harian: getVal("harian_pas"),
+          kompetensi: getVal("kompetensi_pas"),
+          sikap: getVal("sikap_pas"),
+          ujian: getVal(ujianKey),
+        });
+      }
+      // PTS tetap memakai nilai ujian murni.
       return getVal(ujianKey);
     };
 
-    // Jika PAS ada, gunakan PAS. Jika tidak, gunakan PTS.
+    // Jika PAS ada, gunakan PAS berbobot. Jika tidak, gunakan PTS murni.
     if (hasPeriode("_pas", "pas")) {
       return Math.round(calcFormula("_pas", "pas"));
     } else if (hasPeriode("_pts", "pts")) {
@@ -241,7 +250,12 @@ export default function RekapNilaiPage() {
     };
 
     if (hasPeriode("_pas", "pas")) {
-      return getVal("pas");
+      return hitungNilaiAkhirPAS({
+        harian: getVal("harian_pas"),
+        kompetensi: getVal("kompetensi_pas"),
+        sikap: getVal("sikap_pas"),
+        ujian: getVal("pas"),
+      });
     } else if (hasPeriode("_pts", "pts")) {
       return getVal("pts");
     }

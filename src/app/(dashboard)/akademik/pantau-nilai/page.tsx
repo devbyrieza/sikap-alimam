@@ -5,6 +5,7 @@ import { ArrowLeft, BookOpen, Search, Loader2, User, Filter, AlertCircle, BarCha
 import Link from "next/link";
 import Swal from "sweetalert2";
 import { getLaporanNilaiAccess, LaporanNilaiAccess } from "@/lib/permissions";
+import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
 
 interface Kelas { id: string; nama: string; }
 interface Mapel { id: string; nama: string; }
@@ -127,7 +128,15 @@ export default function PantauNilaiPage() {
       return vals.some(v => v.jenis === `harian${suffix}` || v.jenis === `kompetensi${suffix}` || v.jenis === `sikap${suffix}` || v.jenis === ujianKey);
     };
     const calcFormula = (suffix: string, ujianKey: string) => {
-      // MURNI PTS / UJIAN MODE: Nilai Akhir adalah nilai ujian murni
+      if (suffix === "_pas") {
+        return hitungNilaiAkhirPAS({
+          harian: getVal("harian_pas"),
+          kompetensi: getVal("kompetensi_pas"),
+          sikap: getVal("sikap_pas"),
+          ujian: getVal(ujianKey),
+        });
+      }
+      // PTS / UJIAN MODE: Nilai Akhir adalah nilai ujian murni
       return getVal(ujianKey);
     };
 

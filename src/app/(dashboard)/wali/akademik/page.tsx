@@ -31,6 +31,7 @@ import Swal from "sweetalert2";
 import JurnalDetailModal from "@/components/JurnalDetailModal";
 import WaliAccessLocked from "@/components/WaliAccessLocked";
 import { getOfficialNis } from "@/lib/officialSantri";
+import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
 
 /* ═══════════════════════════ Konfigurasi ═══════════════════════════ */
 const TAHUN_AJARAN = "2026/2027";
@@ -44,6 +45,7 @@ interface NilaiItem {
   mapel_nama: string;
   mapel_kategori?: string;
   ujian: number | null;
+  labelUjian: string;
   kategori: Kategori;
   kkm: number;
   nilaiAkhir: string | null;
@@ -104,30 +106,69 @@ function predikatColor(n: number | null): string {
 }
 
 function groupAkademik(rows: any[]): NilaiItem[] {
-  const map = new Map<string, { base: any; ujian: number | null }>();
+  const map = new Map<
+    string,
+    {
+      base: any;
+      pts: number | null;
+      pas: number | null;
+      harianPas: number | null;
+      kompetensiPas: number | null;
+      sikapPas: number | null;
+    }
+  >();
 
   rows.forEach((n) => {
-    if (!map.has(n.mapel_id)) map.set(n.mapel_id, { base: n, ujian: null });
-    const entry = map.get(n.mapel_id)!;
-    if (classifyJenis(String(n.jenis ?? "")) === "ujian") {
-      entry.ujian = Number(n.nilai) || 0;
+    if (!map.has(n.mapel_id)) {
+      map.set(n.mapel_id, {
+        base: n,
+        pts: null,
+        pas: null,
+        harianPas: null,
+        kompetensiPas: null,
+        sikapPas: null,
+      });
     }
+    const entry = map.get(n.mapel_id)!;
+    const jenis = String(n.jenis ?? "").toLowerCase();
+    const val = Number(n.nilai) || 0;
+
+    if (jenis === "harian_pas") entry.harianPas = val;
+    else if (jenis === "kompetensi_pas") entry.kompetensiPas = val;
+    else if (jenis === "sikap_pas") entry.sikapPas = val;
+    else if (jenis === "pas" || jenis === "ujian_akhir") entry.pas = val;
+    else if (jenis === "pts") entry.pts = val;
+    else if (classifyJenis(jenis) === "ujian" && entry.pts === null) entry.pts = val;
   });
 
   const order: Record<Kategori, number> = { syariah: 1, bahasa: 2, umum: 3 };
 
   return Array.from(map.values())
-    .map(({ base, ujian }): NilaiItem => ({
-      mapel_id: base.mapel_id,
-      mapel_nama: base.mapel_nama,
-      mapel_kategori: base.mapel_kategori,
-      ujian,
-      kategori: getKategoriMapel(base.mapel_nama),
-      kkm: getKkm(base.mapel_nama),
-      nilaiAkhir: ujian !== null ? ujian.toFixed(1) : null,
-      nilaiAkhirNum: ujian,
-      predikat: getPredikat(ujian),
-    }))
+    .map(({ base, pts, pas, harianPas, kompetensiPas, sikapPas }): NilaiItem => {
+      const hasPas = pas !== null;
+      const nilaiAkhirNum = hasPas
+        ? Math.round(
+            hitungNilaiAkhirPAS({
+              harian: harianPas,
+              kompetensi: kompetensiPas,
+              sikap: sikapPas,
+              ujian: pas,
+            }) * 10
+          ) / 10
+        : pts;
+      return {
+        mapel_id: base.mapel_id,
+        mapel_nama: base.mapel_nama,
+        mapel_kategori: base.mapel_kategori,
+        ujian: hasPas ? pas : pts,
+        labelUjian: hasPas ? "Nilai PAS" : "Nilai PTS Murni",
+        kategori: getKategoriMapel(base.mapel_nama),
+        kkm: getKkm(base.mapel_nama),
+        nilaiAkhir: nilaiAkhirNum !== null ? nilaiAkhirNum.toFixed(1) : null,
+        nilaiAkhirNum,
+        predikat: getPredikat(nilaiAkhirNum),
+      };
+    })
     .sort((a, b) => {
       const diff = order[a.kategori] - order[b.kategori];
       return diff !== 0 ? diff : a.mapel_nama.localeCompare(b.mapel_nama, "id");
@@ -795,7 +836,7 @@ export default function WaliAkademikPage() {
                       </div>
 
                       <div className="rounded-xl border border-rose-100 bg-rose-50/60 p-2.5 text-center">
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-800">Nilai PTS Murni</span>
+                        <span className="block text-[10px] font-bold uppercase tracking-wider text-rose-800">{item.labelUjian}</span>
                         <span className="mt-0.5 block text-xl font-black text-[#550000]">{item.ujian ?? "-"}</span>
                       </div>
 
