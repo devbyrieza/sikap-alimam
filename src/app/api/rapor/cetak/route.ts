@@ -4,9 +4,10 @@ import { getStandardMapelName } from "@/lib/mapel";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getSession } from "@/lib/auth";
 import { cekStatusSpp } from "@/lib/keuangan";
-import { getPengasuhanBySantri } from "@/lib/pengasuhanData";
 import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 import { getAllowedKelasIds, isWaliKelasOnlySession } from "@/lib/waliKelasScope";
+import { cekKelengkapanPasSantri } from "@/lib/raporKesiapan";
+import { PENGASUHAN_ASPEK, parseCatatanMusyrifMap } from "@/lib/pengasuhanRules";
 
 export const dynamic = "force-dynamic";
 
@@ -130,6 +131,7 @@ export async function GET(req: NextRequest) {
   let santri_id = searchParams.get("santri_id");
   const rawSemester = searchParams.get("semester") || "Ganjil";
   const tahun_ajaran = searchParams.get("tahun_ajaran") || "2026/2027";
+  const requestedMode = (searchParams.get("mode") || "").toLowerCase();
 
   try {
     // 1. Wajib login
@@ -184,6 +186,7 @@ export async function GET(req: NextRequest) {
       where: { id: targetSantriId },
       include: {
         kelas: { include: { wali_kelas: true } },
+        musyrif: { select: { nama_lengkap: true } },
         halaqoh_anggota: {
           where: { is_active: true },
           include: { kelompok: { include: { pegawai: true } } },
@@ -252,6 +255,45 @@ export async function GET(req: NextRequest) {
     // Normalisasi filter semester: mendukung "Ganjil" / "1" atau "Genap" / "2"
     const isGanjil = rawSemester === "1" || rawSemester.toLowerCase() === "ganjil";
     const semesterVariants = isGanjil ? ["Ganjil", "1"] : ["Genap", "2"];
+    // Kelengkapan nilai PAS + penentuan mode rapor (bayangan PTS vs asli PAS)
+    const kelengkapanPas = await cekKelengkapanPasSantri({
+      santri_id: targetSantriId,
+      kelas_id,
+      semester: isGanjil ? "Ganjil" : "Genap",
+      tahun_ajaran,
+      kelas_nama: kelas.nama,
+      kelas_jenjang: kelas.jenjang,
+    });
+    const pasLengkap = kelengkapanPas.lengkap;
+    const mintaPts = requestedMode === "pts";
+    const mintaPas = requestedMode === "pas" || requestedMode === "akhir" || requestedMode === "final";
+    if (waliOnly) {
+      if (mintaPts && pasLengkap) {
+        return NextResponse.json(
+          {
+            error:
+              "Rapor Bayangan (PTS) sudah dinonaktifkan karena nilai PAS sudah terisi lengkap. Silakan gunakan Rapor Asli (PAS).",
+          },
+          { status: 403 },
+        );
+      }
+      if (mintaPas && !pasLengkap) {
+        return NextResponse.json(
+          {
+            error:
+              "Rapor Asli (PAS) belum tersedia karena nilai PAS belum terisi lengkap.",
+          },
+          { status: 403 },
+        );
+      }
+    }
+    const effectiveMode: "pts" | "pas" = mintaPts
+      ? "pts"
+      : mintaPas
+        ? "pas"
+        : pasLengkap
+          ? "pas"
+          : "pts";
 
     // 5. Santri sekelas & seluruh nilai kelas (untuk ranking)
     const temanSekelas = await prisma.santriAktif.findMany({
@@ -280,6 +322,12 @@ export async function GET(req: NextRequest) {
       if (vals.length === 0) return null;
 
       const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: isGanjil });
+      if (effectiveMode === "pts") {
+        if (ringkas.raporBayanganPts !== null) return ringkas.raporBayanganPts;
+        const ujianPts = vals.find((v) => ["pts", "ujian"].includes(String(v.jenis || "").toLowerCase()));
+        if (ujianPts) return Number(ujianPts.nilai) || 0;
+        return null;
+      }
       if (ringkas.raporAkhir !== null) return ringkas.raporAkhir;
       const ujian = vals.find((v) => v.jenis === "ujian");
       if (ujian) return Number(ujian.nilai) || 0;
@@ -574,20 +622,117 @@ export async function GET(req: NextRequest) {
     const headNama = normalizeImron(defaultHead);
     const pengampuHalaqoh = santri.halaqoh_anggota?.[0]?.kelompok?.pegawai?.nama_lengkap || "-";
 
-    const pengasuhan = getPengasuhanBySantri(
-      santri.id,
-      santri.nama_lengkap,
-      kelas.nama,
-      santri.jenis_kelamin || "L"
-    );
+    const [pengasuhanRow, keaktifanArabRow, pelanggaranRows, kesehatanRow] = await Promise.all([
+      prisma.pengasuhanSantri.findFirst({
+        where: { santri_id: targetSantriId, semester: { in: semesterVariants }, tahun_ajaran },
+        include: { pegawai: { select: { nama_lengkap: true } } },
+        orderBy: { updated_at: "desc" },
+      }),
+      prisma.keaktifanArabSantri.findFirst({
+        where: { santri_id: targetSantriId, semester: { in: semesterVariants }, tahun_ajaran },
+        include: { pegawai: { select: { nama_lengkap: true } } },
+        orderBy: { updated_at: "desc" },
+      }),
+      prisma.pelanggaranSantri.findMany({
+        where: { santri_id: targetSantriId },
+        include: { pegawai: { select: { nama_lengkap: true } } },
+        orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
+      }),
+      prisma.kesehatanSantri.findFirst({
+        where: { santri_id: targetSantriId },
+        include: { pegawai: { select: { nama_lengkap: true } } },
+        orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
+      }),
+    ]);
 
-    const targetRowsForMode = rowsBySantri.get(targetSantriId) ?? [];
-    const hasPasFinal = targetRowsForMode.some((v) =>
-      ["pas", "harian_pas", "kompetensi_pas", "sikap_pas", "ujian_akhir"].includes(String(v.jenis || "").toLowerCase()),
-    );
+    const PENGASUHAN_ARAB: Record<string, string> = {
+      kebersihan_diri_kamar: "النظافة الشخصية والغرفة",
+      kerapian_diri_barang: "الترتيب الشخصي والأمتعة",
+      kemandirian: "الاستقلالية",
+      kepatuhan_kedisiplinan: "الالتزام والانضباط",
+      ibadah_akhlak: "العبادة والأخلاق",
+      mentoring_mulahadzoh: "الحضور والنشاط في مجالس المذاكرة",
+    };
+    const predikatPengasuhanArab = (v: string) =>
+      v === "Sangat Baik" ? "ممتاز" : v === "Baik" ? "جيد" : v === "Kurang" ? "ضعيف" : "-";
+    const parsedCatatan = parseCatatanMusyrifMap(pengasuhanRow?.catatan_musyrif || "");
+    const aspekPengasuhan = PENGASUHAN_ASPEK.map((a) => {
+      const nilai = pengasuhanRow
+        ? ((pengasuhanRow as Record<string, unknown>)[a.key] as string | null)
+        : null;
+      const catatan = parsedCatatan.isPerAspek
+        ? parsedCatatan.map[a.key] || null
+        : a.key === PENGASUHAN_ASPEK[0].key
+          ? parsedCatatan.legacyText || null
+          : null;
+      return {
+        key: a.key,
+        label: a.label,
+        label_arab: PENGASUHAN_ARAB[a.key] || "",
+        nilai: nilai || null,
+        predikat_arab: nilai ? predikatPengasuhanArab(nilai) : "-",
+        catatan,
+      };
+    });
+    const hitungAspek = (nilai: string) => aspekPengasuhan.filter((a) => a.nilai === nilai).length;
+    const pelanggaranItems = pelanggaranRows.map((p) => ({
+      id: p.id,
+      tanggal: p.tanggal.toISOString().slice(0, 10),
+      pelanggaran: p.pelanggaran,
+      sanksi: p.sanksi,
+      kategori: p.kategori,
+      petugas: p.pegawai?.nama_lengkap || null,
+    }));
+    const pengasuhan = {
+      format: "v2" as const,
+      tersedia: Boolean(pengasuhanRow),
+      kamar: santri.kamar_aktif || "-",
+      musyrif: santri.musyrif?.nama_lengkap || pengasuhanRow?.pegawai?.nama_lengkap || "-",
+      tanggal: pengasuhanRow?.tanggal ? pengasuhanRow.tanggal.toISOString().slice(0, 10) : null,
+      aspek: aspekPengasuhan,
+      ringkasan: {
+        sangat_baik: hitungAspek("Sangat Baik"),
+        baik: hitungAspek("Baik"),
+        kurang: hitungAspek("Kurang"),
+      },
+      keaktifan_arab: keaktifanArabRow
+        ? {
+            predikat: keaktifanArabRow.predikat,
+            catatan: keaktifanArabRow.catatan || null,
+            petugas: keaktifanArabRow.pegawai?.nama_lengkap || null,
+            tanggal: keaktifanArabRow.tanggal.toISOString().slice(0, 10),
+          }
+        : null,
+      pelanggaran: {
+        total: pelanggaranRows.length,
+        berat: pelanggaranRows.filter((p) => String(p.kategori).toLowerCase() === "berat").length,
+        sedang: pelanggaranRows.filter((p) => String(p.kategori).toLowerCase() === "sedang").length,
+        ringan: pelanggaranRows.filter((p) => String(p.kategori).toLowerCase() === "ringan").length,
+        items: pelanggaranItems,
+      },
+      kesehatan: kesehatanRow
+        ? {
+            tinggi_badan: kesehatanRow.tinggi_badan,
+            berat_badan: kesehatanRow.berat_badan,
+            riwayat_sakit: kesehatanRow.riwayat_sakit || null,
+            rambut: kesehatanRow.penilaian_rambut || null,
+            kuku: kesehatanRow.penilaian_kuku || null,
+            telinga: kesehatanRow.penilaian_telinga || null,
+            gigi: kesehatanRow.penilaian_gigi || null,
+            catatan_gizi: kesehatanRow.catatan_gizi_kesehatan || null,
+            tanggal: kesehatanRow.tanggal.toISOString().slice(0, 10),
+            petugas: kesehatanRow.pegawai?.nama_lengkap || null,
+          }
+        : null,
+    };
 
     return NextResponse.json({
-      rapor_mode: hasPasFinal ? "akhir" : "pts",
+      rapor_mode: effectiveMode === "pas" ? "akhir" : "pts",
+      rapor_mode_detail: effectiveMode,
+      rapor_availability: {
+        pas_lengkap: pasLengkap,
+        kelengkapan_pas: kelengkapanPas,
+      },
       santri: {
         id: santri.id,
         nama: santri.nama_lengkap,

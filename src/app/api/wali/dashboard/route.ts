@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { authorizeWaliOrStaffSantri } from "@/lib/waliAccess";
 import { getOfficialNis } from "@/lib/officialSantri";
-import { getRaporButtonState } from "@/lib/raporStatus";
 import { computeHalaqohSummary } from "@/lib/halaqohSummary";
 import { getStandardMapelName } from "@/lib/mapel";
 import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { hitungKelengkapanPasDariRows, isKelasMA } from "@/lib/raporKesiapan";
 
 export const dynamic = "force-dynamic";
 
@@ -128,7 +128,7 @@ export async function GET(req: NextRequest) {
         select: { status: true, jam_ke: true },
       }),
       prisma.mataPelajaran.findMany({
-        where: { kelas_id: santri.kelas_id },
+        where: { kelas_id: santri.kelas_id, is_active: true },
         select: { id: true, nama: true },
         orderBy: { nama: "asc" },
       }),
@@ -246,9 +246,22 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const raporButtons = getRaporButtonState(
-      nilaiRows.map((n) => ({ jenis: n.jenis, nilai: n.nilai }))
-    );
+    const kelengkapanPas = hitungKelengkapanPasDariRows({
+      mapelKelas: mapelKelas.map((m) => m.nama),
+      nilaiRows: nilaiRows.map((n) => ({
+        jenis: n.jenis,
+        nilai: n.nilai,
+        mapel: { nama: n.mapel?.nama || "" },
+      })),
+      isMA: isKelasMA(santri.kelas?.nama, santri.kelas?.jenjang),
+    });
+    const raporButtons = {
+      hasNilaiAkhirSemester: kelengkapanPas.lengkap,
+      ptsEnabled: !kelengkapanPas.lengkap,
+      pasEnabled: kelengkapanPas.lengkap,
+      pasLengkap: kelengkapanPas.lengkap,
+      kelengkapanPas,
+    };
 
     const latestKesehatan = kesehatanList[0] || null;
 

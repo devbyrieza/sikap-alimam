@@ -620,27 +620,14 @@ export default function RekapNilaiPage() {
                               </td>
                               <td style={{ textAlign: "center", borderBottom: "1px solid #f5ede1", padding: "10px 12px" }}>
                                 <div style={{ display: "flex", justifyContent: "center", alignItems: "center" }}>
-                                  <a 
-                                    href={`/rapor/print/${santri.id}?semester=${semester}&tahun_ajaran=${tahun_ajaran}`} 
-                                    target="_blank" 
-                                    title="Cetak Rapor Resmi Format Standar Internasional A4 (210 x 297 mm)" 
-                                    style={{ 
-                                      display: "inline-flex", 
-                                      alignItems: "center", 
-                                      gap: "6px", 
-                                      padding: "6px 14px", 
-                                      background: "#550000", 
-                                      color: "white", 
-                                      borderRadius: "8px", 
-                                      fontSize: "12px", 
-                                      fontWeight: "bold", 
-                                      textDecoration: "none", 
-                                      whiteSpace: "nowrap",
-                                      boxShadow: "0 2px 4px rgba(85, 0, 0, 0.2)" 
-                                    }}
-                                   rel="noopener noreferrer">
-                                    <Printer size={13} /> Cetak Rapor (A4)
-                                  </a>
+                                  <div style={{ display: "flex", flexDirection: "column", gap: "5px", alignItems: "center" }}>
+                                    <a href={`/rapor/print/${santri.id}?semester=${semester}&tahun_ajaran=${tahun_ajaran}&mode=pts`} target="_blank" rel="noopener noreferrer" title="Rapor Bayangan (PTS) — default F4" style={{ display: "inline-flex", alignItems: "center", gap: "4px", padding: "5px 10px", background: "white", color: "#550000", border: "1px solid #550000", borderRadius: "8px", fontSize: "11px", fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap" }}>
+                                      <Printer size={12} /> Rapor Bayangan (PTS)
+                                    </a>
+                                    <a href={`/rapor/print/${santri.id}?semester=${semester}&tahun_ajaran=${tahun_ajaran}&mode=pas`} target="_blank" rel="noopener noreferrer" title="Rapor Asli (PAS) — default F4" style={{ display: "inline-flex", alignItems: "center", gap: "4px", padding: "5px 10px", background: "#550000", color: "white", borderRadius: "8px", fontSize: "11px", fontWeight: "bold", textDecoration: "none", whiteSpace: "nowrap", boxShadow: "0 2px 4px rgba(85, 0, 0, 0.2)" }}>
+                                      <Printer size={12} /> Rapor Asli (PAS)
+                                    </a>
+                                  </div>
                                 </div>
                               </td>
                             </tr>

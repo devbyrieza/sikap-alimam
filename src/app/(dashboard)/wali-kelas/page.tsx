@@ -267,8 +267,8 @@ export default function WaliKelasHubPage() {
     setMapelStd("");
   };
 
-  const raporUrl = (id: string) =>
-    `/rapor/print/${id}?semester=${encodeURIComponent(semester)}&tahun_ajaran=${encodeURIComponent(tahunAjaran)}`;
+  const raporUrl = (id: string, mode?: "pts" | "pas") =>
+    `/rapor/print/${id}?semester=${encodeURIComponent(semester)}&tahun_ajaran=${encodeURIComponent(tahunAjaran)}${mode ? `&mode=${mode}` : ""}`;
 
   const renderTabelSantri = () => {
     if (!selectedSantri) return null;
@@ -313,13 +313,24 @@ export default function WaliKelasHubPage() {
               Rata-rata Rapor: {fmt(avgAkhir)}
             </span>
             <a
-              href={raporUrl(selectedSantri.id)}
+              href={raporUrl(selectedSantri.id, "pts")}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold text-white shadow-sm"
-              style={{ background: T.primary }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold shadow-sm"
+              style={{ background: "white", color: T.primary, border: `1px solid ${T.border}` }}
+              title="Cetak Rapor Bayangan (PTS)"
             >
-              <Printer size={14} /> Cetak Rapor
+              <Printer size={13} /> Rapor Bayangan (PTS)
+            </a>
+            <a
+              href={raporUrl(selectedSantri.id, "pas")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[11px] font-extrabold text-white shadow-sm"
+              style={{ background: T.primary }}
+              title="Cetak Rapor Asli (PAS)"
+            >
+              <Printer size={13} /> Rapor Asli (PAS)
             </a>
           </div>
         </div>
@@ -816,14 +827,24 @@ export default function WaliKelasHubPage() {
                                   Lihat Nilai <ChevronRight size={12} />
                                 </button>
                                 <a
-                                  href={raporUrl(s.id)}
+                                  href={raporUrl(s.id, "pts")}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center rounded-lg p-1.5"
-                                  style={{ background: T.primary, color: "white" }}
-                                  title="Cetak Rapor"
+                                  className="inline-flex items-center rounded-lg px-2 py-1.5 text-[10px] font-extrabold"
+                                  style={{ background: T.headerSoft, color: T.primary, border: `1px solid ${T.border}` }}
+                                  title="Rapor Bayangan (PTS)"
                                 >
-                                  <Printer size={13} />
+                                  PTS
+                                </a>
+                                <a
+                                  href={raporUrl(s.id, "pas")}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center rounded-lg px-2 py-1.5 text-[10px] font-extrabold"
+                                  style={{ background: T.primary, color: "white" }}
+                                  title="Rapor Asli (PAS)"
+                                >
+                                  PAS
                                 </a>
                               </div>
                             </td>

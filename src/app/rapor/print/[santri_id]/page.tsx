@@ -11,6 +11,8 @@ export default function CetakRaporPage() {
   const santriId = params.santri_id as string;
   const semester = searchParams.get("semester") || "Ganjil";
   const tahun_ajaran = searchParams.get("tahun_ajaran") || "2026/2027";
+  const mode = searchParams.get("mode") || "";
+  const paper = searchParams.get("paper") || "F4";
   
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +22,8 @@ export default function CetakRaporPage() {
 
     const fetchData = async () => {
       try {
-        const res = await fetch(`/api/rapor/cetak?santri_id=${santriId}&semester=${semester}&tahun_ajaran=${encodeURIComponent(tahun_ajaran)}`);
+        const modeQuery = mode ? `&mode=${encodeURIComponent(mode)}` : "";
+        const res = await fetch(`/api/rapor/cetak?santri_id=${santriId}&semester=${semester}&tahun_ajaran=${encodeURIComponent(tahun_ajaran)}${modeQuery}`);
         const json = await res.json();
         setData(json);
       } catch (error) {
@@ -31,7 +34,7 @@ export default function CetakRaporPage() {
     };
 
     fetchData();
-  }, [santriId, semester, tahun_ajaran]);
+  }, [santriId, semester, tahun_ajaran, mode]);
 
   if (loading) {
     return (
@@ -107,9 +110,16 @@ export default function CetakRaporPage() {
 
   if (!data || data.error) {
     return (
-      <div className="min-h-dvh flex items-center justify-center bg-slate-50">
-        <div className="p-8 text-center bg-white rounded-2xl shadow-md border border-rose-200 text-rose-600 font-bold">
-          Data rapor tidak ditemukan.
+      <div className="min-h-dvh flex items-center justify-center bg-slate-50 p-4">
+        <div className="p-8 text-center bg-white rounded-2xl shadow-md border border-rose-200 text-rose-700 font-bold max-w-md">
+          {data?.error || "Data rapor tidak ditemukan."}
+          {data?.error ? (
+            <div className="mt-3">
+              <a href="/wali/rapor" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:underline">
+                Kembali ke halaman rapor
+              </a>
+            </div>
+          ) : null}
         </div>
       </div>
     );
@@ -117,7 +127,7 @@ export default function CetakRaporPage() {
 
   return (
     <div id="rapor-print-container" className="min-h-dvh bg-slate-100/70 p-2 sm:p-8 print:p-0 print:m-0 print:min-h-0 print:bg-white overflow-x-hidden print:overflow-visible">
-      <RaporOfficialSheet data={data} showPrintToolbar={true} />
+      <RaporOfficialSheet data={data} showPrintToolbar={true} defaultPaper={paper} />
     </div>
   );
 }

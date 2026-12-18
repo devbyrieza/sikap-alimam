@@ -390,17 +390,17 @@ export default function KbmPenugasanBlock({
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 px-4 py-3 text-xs font-extrabold text-white shadow-sm transition-colors"
             >
               <Printer size={16} />
-              Rapor Tengah Semester
+              Rapor Bayangan (PTS)
             </a>
           ) : (
             <button
               type="button"
               disabled
-              title="Dinonaktifkan karena Nilai Akhir Semester sudah tersedia"
+              title="Dinonaktifkan karena nilai PAS sudah terisi lengkap"
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-100 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-400 cursor-not-allowed"
             >
               <Lock size={14} />
-              Rapor Tengah Semester (Nonaktif)
+              Rapor Bayangan (PTS) — Nonaktif
             </button>
           )}
 
@@ -414,26 +414,27 @@ export default function KbmPenugasanBlock({
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 px-4 py-3 text-xs font-extrabold text-white shadow-sm transition-colors"
             >
               <Printer size={16} />
-              Rapor Akhir Semester
+              Rapor Asli (PAS)
             </a>
           ) : (
             <button
               type="button"
               disabled
-              title="Belum tersedia karena Nilai Akhir Semester belum diinput"
+              title="Belum tersedia karena nilai PAS belum terisi lengkap"
               className="inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-100 border border-slate-200 px-4 py-3 text-xs font-bold text-slate-400 cursor-not-allowed"
             >
               <Lock size={14} />
-              Rapor Akhir Semester (Belum Tersedia)
+              Rapor Asli (PAS) — Belum Tersedia
             </button>
           )}
         </div>
         <p className="mt-2 text-[11px] text-slate-400">
           {raporButtons.hasNilaiAkhirSemester
-            ? "Nilai Akhir Semester telah tersedia; silakan cetak Rapor Akhir Semester."
-            : "Nilai Akhir Semester belum tersedia; Rapor Tengah Semester aktif untuk dicetak."}
+            ? "Nilai PAS sudah lengkap; Rapor Bayangan (PTS) dinonaktifkan dan digantikan Rapor Asli (PAS)."
+            : "Nilai PAS belum lengkap; Rapor Bayangan (PTS) aktif untuk dicetak."}
         </p>
       </div>
     </section>
   );
 }
+

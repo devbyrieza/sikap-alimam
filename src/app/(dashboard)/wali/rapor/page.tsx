@@ -998,7 +998,8 @@ function LockedPanel({
 /* ═══════════════════════════ Isi tab ═══════════════════════════ */
 
 function TabRapor({ printId, cetakData, cetakError }: { printId: string; cetakData: any; cetakError: boolean }) {
-  const printHref = `/rapor/print/${printId}`;
+  const isRaporAkhirView = cetakData?.rapor_mode === "akhir";
+  const printHref = `/rapor/print/${printId}${cetakData?.rapor_mode_detail ? `?mode=${cetakData.rapor_mode_detail}` : ""}`;
   const [mobileFit, setMobileFit] = useState(true);
   const fitContainerRef = useRef<HTMLDivElement>(null);
   const fitContentRef = useRef<HTMLDivElement>(null);
@@ -1085,14 +1086,18 @@ function TabRapor({ printId, cetakData, cetakError }: { printId: string; cetakDa
           </div>
           <div>
             <h2 className="text-base font-extrabold text-slate-800 sm:text-lg">Rapor Hasil Belajar Santri (Kasyfud Darajat)</h2>
-            <p className="mt-0.5 text-xs text-slate-500">Penilaian Tengah Semester (PTS) • T.A. {TAHUN_AJARAN}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{isRaporAkhirView ? "Rapor Akhir Semester (PAS)" : "Rapor Bayangan (PTS)"} - T.A. {TAHUN_AJARAN}</p>
           </div>
         </div>
         <a href={printHref} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
           <Download size={16} aria-hidden="true" />
-          <span>Unduh / Cetak PDF Resmi (A4)</span>
+          <span>Unduh / Cetak PDF Resmi (F4 default)</span>
           <span className="sr-only">(buka di tab baru)</span>
         </a>
+      </div>
+
+      <div className={`rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-[11px] leading-relaxed text-blue-900 font-semibold ${NO_PRINT}`}>
+        <strong>Salinan Digital:</strong> Tampilan rapor di dashboard ini memuat blok tanda tangan dan QR verifikasi. Untuk keperluan resmi, rapor fisik tetap ditandatangani basah dan dicap oleh pejabat berwenang; salinan digital dapat diverifikasi melalui QR tanpa perlu tanda tangan basah.
       </div>
 
       {cetakData ? (
@@ -1207,7 +1212,7 @@ function TabRapor({ printId, cetakData, cetakError }: { printId: string; cetakDa
       ) : (
         <div role="status" className={`rounded-3xl border border-slate-100 bg-white p-12 text-center shadow-sm ${NO_PRINT}`}>
           <Loader2 className="mx-auto mb-3 text-[#550000] motion-safe:animate-spin" size={32} aria-hidden="true" />
-          <p className="text-sm font-bold text-slate-600">Memuat Dokumen Resmi Rapor (A4)...</p>
+          <p className="text-sm font-bold text-slate-600">Memuat Dokumen Resmi Rapor (F4 default)...</p>
         </div>
       )}
 

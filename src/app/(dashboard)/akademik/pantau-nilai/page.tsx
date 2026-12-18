@@ -356,14 +356,14 @@ export default function PantauNilaiPage() {
                        <h2 className="text-xl font-black text-slate-800">{santriList.find(s => s.id === santriId)?.nama_lengkap}</h2>
                        <p className="text-sm text-slate-500 font-medium">Rekapitulasi Seluruh Mata Pelajaran</p>
                      </div>
-                     <a
-                       href={`/rapor/print/${santriId}?semester=${semester}&tahun_ajaran=${tahunAjaran}`}
-                       target="_blank"
-                       className="ml-auto inline-flex items-center justify-center gap-2 px-4 py-2 bg-primary text-white font-bold text-xs rounded-xl shadow-md shadow-primary/20 hover:bg-primary/90 transition-all"
-                       title="Cetak Rapor Resmi A4 (210 x 297 mm)"
-                      rel="noopener noreferrer">
-                       <Printer size={14} /> Cetak Rapor Resmi (A4)
-                     </a>
+                     <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                      <a href={`/rapor/print/${santriId}?semester=${semester}&tahun_ajaran=${tahunAjaran}&mode=pts`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white text-slate-700 border border-slate-300 font-bold text-[11px] rounded-xl hover:bg-slate-50 transition-all" title="Rapor Bayangan (PTS) — default F4">
+                        <Printer size={13} /> Rapor Bayangan (PTS)
+                      </a>
+                      <a href={`/rapor/print/${santriId}?semester=${semester}&tahun_ajaran=${tahunAjaran}&mode=pas`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-primary text-white font-bold text-[11px] rounded-xl shadow-md shadow-primary/20 hover:bg-primary/90 transition-all" title="Rapor Asli (PAS) — default F4">
+                        <Printer size={13} /> Rapor Asli (PAS)
+                      </a>
+                    </div>
                    </div>
 
                    {mapelList.length === 0 ? (

@@ -4,14 +4,64 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Printer, Smartphone, ZoomIn, ZoomOut, RotateCcw, Download, HelpCircle, X, CheckCircle2, Loader2 } from "lucide-react";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { surahData, calculateHalaman, searchSurah } from "@/lib/quran-madinah";
-import { getPengasuhanBySantri, RaporPengasuhanData } from "@/lib/pengasuhanData";
+import { PENGASUHAN_ASPEK } from "@/lib/pengasuhanRules";
+
+type PaperKey = "F4" | "A4" | "Letter" | "Legal";
+
+const PAPER_SIZES: Record<
+  PaperKey,
+  {
+    label: string;
+    short: string;
+    widthMm: number;
+    heightMm: number;
+    cssSize: string;
+    contentHeightMm: number;
+  }
+> = {
+  F4: {
+    label: "F4 / Folio — 215 × 330 mm (standar rapor fisik)",
+    short: "F4",
+    widthMm: 215,
+    heightMm: 330,
+    cssSize: "215mm 330mm",
+    contentHeightMm: 310,
+  },
+  A4: {
+    label: "A4 — 210 × 297 mm",
+    short: "A4",
+    widthMm: 210,
+    heightMm: 297,
+    cssSize: "210mm 297mm",
+    contentHeightMm: 277,
+  },
+  Letter: {
+    label: "Letter — 216 × 279 mm",
+    short: "Letter",
+    widthMm: 215.9,
+    heightMm: 279.4,
+    cssSize: "216mm 279mm",
+    contentHeightMm: 259,
+  },
+  Legal: {
+    label: "Legal — 216 × 356 mm",
+    short: "Legal",
+    widthMm: 215.9,
+    heightMm: 355.6,
+    cssSize: "216mm 356mm",
+    contentHeightMm: 335,
+  },
+};
 
 interface RaporOfficialSheetProps {
   data: any;
   showPrintToolbar?: boolean;
+  defaultPaper?: string;
 }
 
-export default function RaporOfficialSheet({ data, showPrintToolbar = false }: RaporOfficialSheetProps) {
+export default function RaporOfficialSheet({ data, showPrintToolbar = false, defaultPaper = "F4" }: RaporOfficialSheetProps) {
+  const initialPaper = (defaultPaper && defaultPaper in PAPER_SIZES ? defaultPaper : "F4") as PaperKey;
+  const [paperKey, setPaperKey] = useState<PaperKey>(initialPaper);
   const [mobileFit, setMobileFit] = useState(true);
   const [fitScale, setFitScale] = useState(1);
   const [zoomDelta, setZoomDelta] = useState(0);
@@ -33,6 +83,12 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
       document.body.style.overflow = "unset";
     };
   }, [showGuideModal, isDownloading]);
+
+  useEffect(() => {
+    if (defaultPaper && defaultPaper in PAPER_SIZES) {
+      setPaperKey(defaultPaper as PaperKey);
+    }
+  }, [defaultPaper]);
 
   const updateScale = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -96,14 +152,36 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
   const raporJenisLabel = isRaporAkhir ? "AKHIR SEMESTER (PAS)" : "TENGAH SEMESTER (PTS)";
   const raporJudulLabel = isRaporAkhir ? "RAPOR AKHIR SEMESTER" : "RAPOR BAYANGAN";
   const raporPeriodeShort = isRaporAkhir ? "PAS" : "PTS";
-  const pengasuhanData: RaporPengasuhanData = propPengasuhan || getPengasuhanBySantri(
-    santri?.id || "",
-    santri?.nama || "",
-    santri?.kelas || ""
-  );
+  const pengasuhanData: any = propPengasuhan || data?.pengasuhan || {};
+  const aspekPengasuhanList: Array<{
+    key: string;
+    label: string;
+    label_arab?: string;
+    nilai?: string | null;
+    predikat_arab?: string;
+    catatan?: string | null;
+  }> =
+    Array.isArray(pengasuhanData?.aspek) && pengasuhanData.aspek.length > 0
+      ? pengasuhanData.aspek
+      : PENGASUHAN_ASPEK.map((a) => ({
+          key: a.key,
+          label: a.label,
+          label_arab: "",
+          nilai: null,
+          predikat_arab: "-",
+          catatan: null,
+        }));
+  const ringkasanPengasuhan = pengasuhanData?.ringkasan || {
+    sangat_baik: aspekPengasuhanList.filter((a) => a.nilai === "Sangat Baik").length,
+    baik: aspekPengasuhanList.filter((a) => a.nilai === "Baik").length,
+    kurang: aspekPengasuhanList.filter((a) => a.nilai === "Kurang").length,
+  };
+  const keaktifanArabRapor = pengasuhanData?.keaktifan_arab || null;
+  const pelanggaranRapor = pengasuhanData?.pelanggaran || { total: 0, berat: 0, sedang: 0, ringan: 0, items: [] };
+  const kesehatanRapor = pengasuhanData?.kesehatan || null;
   const absenAkad = absen_akademik || { sakit: 0, izin: 0, alpha: 0, total: 0 };
   const absenHalaq = absen_halaqoh || absen || { sakit: 0, izin: 0, alpha: 0, total: 0 };
-  const paperSize = "A4";
+  const paper = PAPER_SIZES[paperKey];
   const displayNis = (santri?.nama ? getOfficialNis(santri.nama) : null) || santri?.nis || "-";
 
   const toArabicNum = (num: number | string) => {
@@ -340,7 +418,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
 
       setDownloadProgress("Memproses Halaman 1 (Akademik)...");
 
-      // Container off-screen untuk rendering presisi A4 tanpa terpengaruh zoom/skala layar HP
+      const cloneHeight = Math.round(794 * (paper.heightMm / paper.widthMm));
+      // Container off-screen untuk rendering presisi kertas terpilih tanpa terpengaruh zoom/skala layar HP
       const offscreen = document.createElement("div");
       offscreen.style.position = "fixed";
       offscreen.style.left = "-99999px";
@@ -357,9 +436,9 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
         clone.style.width = "794px";
         clone.style.minWidth = "794px";
         clone.style.maxWidth = "794px";
-        clone.style.height = "1123px";
-        clone.style.minHeight = "1123px";
-        clone.style.maxHeight = "1123px";
+        clone.style.height = `${cloneHeight}px`;
+        clone.style.minHeight = `${cloneHeight}px`;
+        clone.style.maxHeight = `${cloneHeight}px`;
         clone.style.boxSizing = "border-box";
         clone.style.padding = "11mm 6mm 2mm 13mm"; // Sesuai margin cetak resmi
         clone.style.margin = "0";
@@ -487,30 +566,30 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
       // Bersihkan offscreen container
       document.body.removeChild(offscreen);
 
-      setDownloadProgress("Menyusun lembar PDF resmi 3 Bagian A4...");
+      setDownloadProgress(`Menyusun lembar PDF resmi 3 Bagian ${paper.short}...`);
 
-      // Susun Dokumen jsPDF A4 Portrait
+      // Susun Dokumen jsPDF sesuai ukuran kertas terpilih
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: "a4",
+        format: [paper.widthMm, paper.heightMm],
         compress: true,
       });
 
       // Tambahkan Halaman 1
       const imgData1 = canvas1.toDataURL("image/jpeg", 0.95);
-      pdf.addImage(imgData1, "JPEG", 0, 0, 210, 297, undefined, "FAST");
+      pdf.addImage(imgData1, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
 
       // Tambahkan Halaman 2
-      pdf.addPage("a4", "portrait");
+      pdf.addPage([paper.widthMm, paper.heightMm], "portrait");
       const imgData2 = canvas2.toDataURL("image/jpeg", 0.95);
-      pdf.addImage(imgData2, "JPEG", 0, 0, 210, 297, undefined, "FAST");
+      pdf.addImage(imgData2, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
 
       // Tambahkan Halaman 3 (Pengasuhan) jika ada
       if (canvas3) {
-        pdf.addPage("a4", "portrait");
+        pdf.addPage([paper.widthMm, paper.heightMm], "portrait");
         const imgData3 = canvas3.toDataURL("image/jpeg", 0.95);
-        pdf.addImage(imgData3, "JPEG", 0, 0, 210, 297, undefined, "FAST");
+        pdf.addImage(imgData3, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
       }
 
       // Beri nama file yang rapi sesuai identitas santri
@@ -518,7 +597,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
         .replace(/[^a-zA-Z0-9_\-\s]/g, "")
         .trim()
         .replace(/\s+/g, "_");
-      const fileName = `Rapor_${cleanSantriName}_PTS_2026.pdf`;
+      const fileName = `Rapor_${cleanSantriName}_${isRaporAkhir ? "PAS" : "PTS"}_${paper.short}_2026.pdf`;
 
       setDownloadProgress("Mengunduh ke perangkat...");
       // Download file langsung ke folder Download
@@ -760,7 +839,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
         
         @media print {
           @page { 
-            size: A4 portrait; 
+            size: ${paper.cssSize} portrait; 
             margin: 11mm 6mm 2mm 13mm; 
           }
           * {
@@ -889,8 +968,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
             overflow: visible !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
-            min-height: 275mm !important;
-            height: 275mm !important;
+            min-height: ${paper.contentHeightMm}mm !important;
+            height: ${paper.contentHeightMm}mm !important;
           }
 
           .rapor-page:not(:last-child) {
@@ -900,7 +979,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
 
           .rapor-content-wrapper {
             height: 100% !important;
-            min-height: 275mm !important;
+            min-height: ${paper.contentHeightMm}mm !important;
             display: flex !important;
             flex-direction: column !important;
             justify-content: space-between !important;
@@ -933,12 +1012,25 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                 </h2>
                 <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">Resmi</span>
               </div>
-              <p style={{ fontSize: "11px", opacity: 0.9, margin: "2px 0 0 0" }}>
-                Format 2 Halaman • Standar Internasional Kertas A4 (210 × 297 mm)
-              </p>
+              <p style={{ fontSize: "11px", opacity: 0.9, margin: "2px 0 0 0" }}>Format 3 Halaman · Kertas: {paper.label}</p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+              <div className="flex items-center gap-1.5 bg-white/10 border border-white/25 rounded-xl px-2.5 py-1.5">
+                <span className="text-[10px] font-bold text-white/80 whitespace-nowrap">Kertas</span>
+                <select
+                  value={paperKey}
+                  onChange={(e) => setPaperKey(e.target.value as PaperKey)}
+                  className="bg-white text-slate-900 text-[11px] font-extrabold rounded-lg px-2 py-1 outline-none cursor-pointer"
+                  title="Pilih ukuran kertas cetak / PDF"
+                >
+                  {(Object.keys(PAPER_SIZES) as PaperKey[]).map((key) => (
+                    <option key={key} value={key}>
+                      {key}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {/* TOMBOL 1: UNDUH / SIMPAN PDF (DIRECT DOWNLOAD KE FOLDER DOWNLOADS) */}
               <button 
                 type="button"
@@ -1283,7 +1375,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
             className="rapor-page mx-auto bg-white p-[10mm] sm:p-[12mm] shadow-2xl rounded-3xl border border-slate-200/80 print:shadow-none print:border-none print:p-0 print:max-w-full relative" 
             style={{ 
               width: "794px",
-              minHeight: "297mm", 
+              minHeight: `${paper.heightMm}mm`, 
               position: "relative", 
               fontFamily: "Arial, Helvetica, sans-serif",
               boxSizing: "border-box"
@@ -1297,7 +1389,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
             display: "flex", 
             flexDirection: "column", 
             justifyContent: "space-between", 
-            minHeight: "265mm",
+            minHeight: `${paper.contentHeightMm}mm`,
             height: "100%"
           }}
         >
@@ -1705,7 +1797,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
         className="rapor-page mx-auto bg-white p-[10mm] sm:p-[12mm] shadow-2xl rounded-3xl border border-slate-200/80 print:shadow-none print:border-none print:p-0 print:max-w-full relative" 
         style={{ 
           width: "794px",
-          minHeight: "297mm", 
+          minHeight: `${paper.heightMm}mm`, 
           position: "relative", 
           fontFamily: "Arial, Helvetica, sans-serif",
           boxSizing: "border-box"
@@ -1719,7 +1811,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
             display: "flex", 
             flexDirection: "column", 
             justifyContent: "space-between", 
-            minHeight: "265mm",
+            minHeight: `${paper.contentHeightMm}mm`,
             height: "100%"
           }}
         >
@@ -2302,7 +2394,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
         className="rapor-page mx-auto bg-white p-[10mm] sm:p-[12mm] shadow-2xl rounded-3xl border border-slate-200/80 print:shadow-none print:border-none print:p-0 print:max-w-full relative" 
         style={{ 
           width: "794px",
-          minHeight: "297mm", 
+          minHeight: `${paper.heightMm}mm`, 
           position: "relative", 
           fontFamily: "Arial, Helvetica, sans-serif",
           boxSizing: "border-box"
@@ -2316,7 +2408,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
             display: "flex", 
             flexDirection: "column", 
             justifyContent: "space-between", 
-            minHeight: "265mm",
+            minHeight: `${paper.contentHeightMm}mm`,
             height: "100%"
           }}
         >
@@ -2370,8 +2462,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
             </div>
 
             {/* Biodata Santri & Domisili Asrama */}
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", marginBottom: "6px", fontWeight: "bold", fontFamily: "Arial, Helvetica, sans-serif" }}>
-              <div>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11px", marginBottom: "6px", fontWeight: "bold", fontFamily: "Arial, Helvetica, sans-serif" }}>
+              <div style={{ flex: 1 }}>
                 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
                   <tbody>
                     <tr style={{ border: "none" }}>
@@ -2392,18 +2484,18 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                   </tbody>
                 </table>
               </div>
-              <div>
+              <div style={{ flex: 1 }}>
                 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
                   <tbody>
                     <tr style={{ border: "none" }}>
-                      <td style={{ width: 110, padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Gedung &amp; Kamar</td>
+                      <td style={{ width: 110, padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Kamar Aktif</td>
                       <td style={{ padding: "1.5px 6px", border: "none" }}>:</td>
-                      <td style={{ padding: "1.5px 0", border: "none" }}>{pengasuhanData.gedung} - Kamar {pengasuhanData.kamar} ({pengasuhanData.nama_kamar})</td>
+                      <td style={{ padding: "1.5px 0", border: "none" }}>{pengasuhanData.kamar || "-"}</td>
                     </tr>
                     <tr style={{ border: "none" }}>
                       <td style={{ width: 110, padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Musyrif Asrama</td>
                       <td style={{ padding: "1.5px 6px", border: "none" }}>:</td>
-                      <td style={{ padding: "1.5px 0", border: "none" }}>{pengasuhanData.pengasuh_1}{pengasuhanData.pengasuh_2 ? ` & ${pengasuhanData.pengasuh_2}` : ""}</td>
+                      <td style={{ padding: "1.5px 0", border: "none" }}>{pengasuhanData.musyrif || "-"}</td>
                     </tr>
                     <tr style={{ border: "none" }}>
                       <td style={{ width: 110, padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Tahun Pelajaran</td>
@@ -2415,228 +2507,214 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
               </div>
             </div>
 
-            {/* TABEL EVALUASI 4 ASPEK PENGASUHAN */}
+            {/* A. EVALUASI 6 ASPEK PENGASUHAN (FORMAT BARU) */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
-              <table 
-                className="rapor-table" 
-                style={{ 
-                  width: "100%", 
-                  tableLayout: "fixed", 
-                  borderCollapse: "collapse", 
-                  border: "1px solid #94a3b8", 
-                  fontSize: "10.5px", 
-                  fontFamily: "Arial, Helvetica, sans-serif" 
-                }}
-              >
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10px", fontFamily: "Arial, Helvetica, sans-serif" }}>
                 <colgroup>
                   <col style={{ width: "5%" }} />
-                  <col style={{ width: "27%" }} />
-                  <col style={{ width: "42%" }} />
-                  <col style={{ width: "16%" }} />
-                  <col style={{ width: "10%" }} />
+                  <col style={{ width: "26%" }} />
+                  <col style={{ width: "47%" }} />
+                  <col style={{ width: "22%" }} />
                 </colgroup>
                 <thead>
                   <tr style={{ backgroundColor: "#f1f5f9" }}>
-                    <th colSpan={5} style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "11.5px", color: "#000000" }}>
+                    <th colSpan={4} style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "11px", color: "#000000" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span>A. Evaluasi Aspek Karakter &amp; Kedisiplinan Asrama</span>
-                        <span style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "13.5px" }} dir="rtl">أ. تقويم الجوانب التربوية والسلوكية في السكن</span>
+                        <span>A. Evaluasi Aspek Pengasuhan (6 Aspek)</span>
+                        <span style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "13px" }} dir="rtl">أ. تقييم جوانب التربية والسلوك في السكن</span>
                       </div>
                     </th>
                   </tr>
-                  <tr style={{ backgroundColor: "#f8fafc", fontSize: "10px" }}>
+                  <tr style={{ backgroundColor: "#f8fafc", fontSize: "9.5px" }}>
                     <th style={{ border: "1px solid #94a3b8", padding: "4px", textAlign: "center", color: "#000000" }}>No</th>
-                    <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", color: "#000000" }}>Aspek Karakter</th>
-                    <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", color: "#000000" }}>Deskripsi Capaian &amp; Indikator</th>
+                    <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", color: "#000000" }}>Aspek Pengasuhan</th>
+                    <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", color: "#000000" }}>Catatan Musyrif / Pengasuh</th>
                     <th style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "center", color: "#000000" }}>Predikat</th>
-                    <th style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "center", color: "#000000" }}>Skor</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {/* Row 1: Ibadah & Akhlaq */}
-                  <tr style={{ backgroundColor: "white" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 4px", textAlign: "center", verticalAlign: "top", fontWeight: "bold" }}>1</td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>Ibadah &amp; Akhlaq</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">العبادة ومكارم الأخلاق</div>
-                      <div style={{ fontSize: "9px", color: "#64748b", marginTop: "2px", lineHeight: "1.25" }}>
-                        Shalat 5 waktu di masjid, shalat sunnah rawatib/dhuha, puasa sunnah, adab santun &amp; 5S.
-                      </div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top", lineHeight: "1.35", color: "#334155" }}>
-                      {pengasuhanData.aspek.ibadah_akhlaq.deskripsi}
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>{pengasuhanData.aspek.ibadah_akhlaq.predikat}</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">{pengasuhanData.aspek.ibadah_akhlaq.predikat_arab}</div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle", fontWeight: "bold", fontSize: "11px" }}>
-                      {pengasuhanData.aspek.ibadah_akhlaq.skor} <span style={{ fontSize: "9px", color: "#64748b", fontWeight: "normal" }}>/ 25</span>
-                    </td>
-                  </tr>
-
-                  {/* Row 2: Kemandirian */}
-                  <tr style={{ backgroundColor: "#fafafa" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 4px", textAlign: "center", verticalAlign: "top", fontWeight: "bold" }}>2</td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>Kemandirian &amp; Disiplin</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">الاستقلالية والمواظبة</div>
-                      <div style={{ fontSize: "9px", color: "#64748b", marginTop: "2px", lineHeight: "1.25" }}>
-                        Bangun tidur tepat waktu, disiplin shalat/sekolah, piket kebersihan kamar, tertib jam tidur.
-                      </div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top", lineHeight: "1.35", color: "#334155" }}>
-                      {pengasuhanData.aspek.kemandirian.deskripsi}
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>{pengasuhanData.aspek.kemandirian.predikat}</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">{pengasuhanData.aspek.kemandirian.predikat_arab}</div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle", fontWeight: "bold", fontSize: "11px" }}>
-                      {pengasuhanData.aspek.kemandirian.skor} <span style={{ fontSize: "9px", color: "#64748b", fontWeight: "normal" }}>/ 25</span>
-                    </td>
-                  </tr>
-
-                  {/* Row 3: Penampilan & Kerapihan */}
-                  <tr style={{ backgroundColor: "white" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 4px", textAlign: "center", verticalAlign: "top", fontWeight: "bold" }}>3</td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>Penampilan &amp; Kerapihan</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">المظهر والنظافة والترتيب</div>
-                      <div style={{ fontSize: "9px", color: "#64748b", marginTop: "2px", lineHeight: "1.25" }}>
-                        Pakaian syar'i &amp; rapi, kerapihan lemari/ranjang/kasur, kebersihan diri (rambut &amp; kuku).
-                      </div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top", lineHeight: "1.35", color: "#334155" }}>
-                      {pengasuhanData.aspek.penampilan_kerapihan.deskripsi}
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>{pengasuhanData.aspek.penampilan_kerapihan.predikat}</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">{pengasuhanData.aspek.penampilan_kerapihan.predikat_arab}</div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle", fontWeight: "bold", fontSize: "11px" }}>
-                      {pengasuhanData.aspek.penampilan_kerapihan.skor} <span style={{ fontSize: "9px", color: "#64748b", fontWeight: "normal" }}>/ 25</span>
-                    </td>
-                  </tr>
-
-                  {/* Row 4: Kedisiplinan & Pelanggaran */}
-                  <tr style={{ backgroundColor: "#fafafa" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 4px", textAlign: "center", verticalAlign: "top", fontWeight: "bold" }}>4</td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>Kepatuhan &amp; Kedisiplinan</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">الانضباط والالتزام باللوائح</div>
-                      <div style={{ fontSize: "9px", color: "#475569", marginTop: "2px", lineHeight: "1.25" }}>
-                        Rekap Pelanggaran: Berat: <strong>{pengasuhanData.aspek.kedisiplinan.berat}</strong>, Sedang: <strong>{pengasuhanData.aspek.kedisiplinan.sedang}</strong>, Ringan: <strong>{pengasuhanData.aspek.kedisiplinan.ringan}</strong>
-                      </div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 8px", verticalAlign: "top", lineHeight: "1.35", color: "#334155" }}>
-                      {pengasuhanData.aspek.kedisiplinan.tindak_lanjut || "Tertib mengikuti aturan kepengasuhan dan tata tertib asrama tanpa catatan pelanggaran."}
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle" }}>
-                      <div style={{ fontWeight: "bold", color: "#0f172a" }}>{pengasuhanData.aspek.kedisiplinan.predikat}</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12px", color: "#047857" }} dir="rtl">{pengasuhanData.aspek.kedisiplinan.predikat_arab}</div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "4.5px 6px", textAlign: "center", verticalAlign: "middle", fontWeight: "bold", fontSize: "11px" }}>
-                      {pengasuhanData.aspek.kedisiplinan.skor} <span style={{ fontSize: "9px", color: "#64748b", fontWeight: "normal" }}>/ 25</span>
-                    </td>
-                  </tr>
-
-                  {/* Row Total & Nilai Akhir */}
+                  {aspekPengasuhanList.map((a, idx) => (
+                    <tr key={a.key} style={{ backgroundColor: idx % 2 === 0 ? "white" : "#fafafa" }}>
+                      <td style={{ border: "1px solid #94a3b8", padding: "4px", textAlign: "center", verticalAlign: "top", fontWeight: "bold" }}>{idx + 1}</td>
+                      <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", verticalAlign: "top" }}>
+                        <div style={{ fontWeight: "bold", color: "#0f172a", lineHeight: "1.25" }}>{a.label}</div>
+                        {a.label_arab ? (
+                          <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "11.5px", color: "#047857", marginTop: "1px" }} dir="rtl">{a.label_arab}</div>
+                        ) : null}
+                      </td>
+                      <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", verticalAlign: "top", lineHeight: "1.35", color: "#334155", fontSize: "9.5px" }}>
+                        {a.catatan || (pengasuhanData.tersedia ? "-" : "Belum diisi oleh musyrif/pengasuh.")}
+                      </td>
+                      <td style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "center", verticalAlign: "middle" }}>
+                        <div style={{ fontWeight: "bold", color: "#0f172a" }}>{a.nilai || "-"}</div>
+                        <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "11.5px", color: "#047857" }} dir="rtl">{a.predikat_arab || "-"}</div>
+                      </td>
+                    </tr>
+                  ))}
                   <tr style={{ backgroundColor: "#f1f5f9", fontWeight: "bold" }}>
-                    <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "6px 10px", textAlign: "right", fontSize: "11px", color: "#0f172a" }}>
-                      TOTAL NILAI &amp; PREDIKAT UMUM PENGASUHAN :
+                    <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "5px 10px", textAlign: "right", fontSize: "10.5px", color: "#0f172a" }}>
+                      RINGKASAN PREDIKAT 6 ASPEK PENGASUHAN :
                     </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "6px 8px", textAlign: "center" }}>
-                      <div style={{ fontSize: "13px", color: "#047857" }}>{pengasuhanData.nilai_huruf} ({pengasuhanData.predikat_umum})</div>
-                      <div style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "12.5px", color: "#047857" }} dir="rtl">{pengasuhanData.predikat_umum_arab}</div>
-                    </td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "6px 8px", textAlign: "center", fontSize: "13px", color: "#047857" }}>
-                      {pengasuhanData.total_skor} <span style={{ fontSize: "9.5px", color: "#64748b", fontWeight: "normal" }}>/ 100</span>
+                    <td style={{ border: "1px solid #94a3b8", padding: "5px 6px", textAlign: "center", fontSize: "9.5px", color: "#047857" }}>
+                      <div>Sangat Baik: {ringkasanPengasuhan.sangat_baik} · Baik: {ringkasanPengasuhan.baik}</div>
+                      <div>Kurang: {ringkasanPengasuhan.kurang}</div>
                     </td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
-            {/* B. NASIHAT & MOTIVASI PENGASUH ASRAMA */}
+            {/* B. KEAKTIFAN BAHASA ARAB */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
-              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                <colgroup>
+                  <col style={{ width: "22%" }} />
+                  <col style={{ width: "78%" }} />
+                </colgroup>
                 <thead>
                   <tr style={{ backgroundColor: "#f1f5f9" }}>
-                    <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontSize: "11px", color: "#000000" }}>
+                    <th colSpan={2} style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "11px", color: "#000000" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span>B. Nasihat, Arahan &amp; Motivasi Musyrif Asrama</span>
-                        <span style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "13px" }} dir="rtl">ب. التوجيه والنصيحة من مشرف السكن</span>
+                        <span>B. Keaktifan Berbahasa Arab</span>
+                        <span style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "13px" }} dir="rtl">ب. النشاط في اللغة العربية</span>
                       </div>
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr style={{ backgroundColor: "white" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "6px 10px", verticalAlign: "top", color: "#333", lineHeight: "1.4", textAlign: "justify" }}>
-                      <p style={{ margin: "0 0 4px 0", fontSize: "10.5px", color: "#1e293b", fontStyle: "italic" }}>
-                        "{pengasuhanData.nasihat_pengasuh}"
-                      </p>
-                      {pengasuhanData.kutipan_mutiara && (
-                        <div style={{ marginTop: "4px", paddingTop: "4px", borderTop: "1px dashed #e2e8f0", fontSize: "9.5px", color: "#047857", fontWeight: "bold" }}>
-                          {pengasuhanData.kutipan_mutiara}
-                        </div>
-                      )}
+                    <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", fontWeight: "bold", verticalAlign: "top" }}>Predikat</td>
+                    <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", color: "#0f172a" }}>
+                      {keaktifanArabRapor?.predikat || "Belum diisi"}
                     </td>
                   </tr>
+                  <tr style={{ backgroundColor: "#fafafa" }}>
+                    <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", fontWeight: "bold", verticalAlign: "top" }}>Catatan</td>
+                    <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", color: "#334155", lineHeight: "1.35" }}>
+                      {keaktifanArabRapor?.catatan || "-"}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            {/* C. KEDISIPLINAN & REKAP PELANGGARAN */}
+            <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                <thead>
+                  <tr style={{ backgroundColor: "#f1f5f9" }}>
+                    <th colSpan={4} style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "11px", color: "#000000" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>C. Kedisiplinan &amp; Rekap Pelanggaran</span>
+                        <span style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "13px" }} dir="rtl">ج. الانضباط وسجل المخالفات</span>
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr style={{ backgroundColor: "white" }}>
+                    <td colSpan={4} style={{ border: "1px solid #94a3b8", padding: "5px 8px", color: "#334155" }}>
+                      Total Pelanggaran: <strong>{pelanggaranRapor.total ?? 0}</strong> · Berat: <strong>{pelanggaranRapor.berat ?? 0}</strong> · Sedang: <strong>{pelanggaranRapor.sedang ?? 0}</strong> · Ringan: <strong>{pelanggaranRapor.ringan ?? 0}</strong>
+                    </td>
+                  </tr>
+                  {Array.isArray(pelanggaranRapor.items) && pelanggaranRapor.items.length > 0 ? (
+                    <tr style={{ backgroundColor: "white" }}>
+                      <td colSpan={4} style={{ border: "1px solid #94a3b8", padding: "0" }}>
+                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                          <thead>
+                            <tr style={{ backgroundColor: "#f8fafc" }}>
+                              <th style={{ borderBottom: "1px solid #cbd5e1", borderRight: "1px solid #cbd5e1", padding: "3px 6px", textAlign: "left" }}>Tanggal</th>
+                              <th style={{ borderBottom: "1px solid #cbd5e1", borderRight: "1px solid #cbd5e1", padding: "3px 6px", textAlign: "left" }}>Pelanggaran</th>
+                              <th style={{ borderBottom: "1px solid #cbd5e1", borderRight: "1px solid #cbd5e1", padding: "3px 6px", textAlign: "left" }}>Sanksi</th>
+                              <th style={{ borderBottom: "1px solid #cbd5e1", padding: "3px 6px", textAlign: "center" }}>Kategori</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {pelanggaranRapor.items.slice(0, 5).map((item: any, idx: number) => (
+                              <tr key={item.id || idx} style={{ backgroundColor: idx % 2 === 0 ? "white" : "#fafafa" }}>
+                                <td style={{ borderBottom: "1px solid #e2e8f0", borderRight: "1px solid #e2e8f0", padding: "2.5px 6px", whiteSpace: "nowrap" }}>{item.tanggal}</td>
+                                <td style={{ borderBottom: "1px solid #e2e8f0", borderRight: "1px solid #e2e8f0", padding: "2.5px 6px" }}>{item.pelanggaran}</td>
+                                <td style={{ borderBottom: "1px solid #e2e8f0", borderRight: "1px solid #e2e8f0", padding: "2.5px 6px" }}>{item.sanksi}</td>
+                                <td style={{ borderBottom: "1px solid #e2e8f0", padding: "2.5px 6px", textAlign: "center" }}>{item.kategori}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {pelanggaranRapor.items.length > 5 ? (
+                          <div style={{ padding: "3px 6px", fontSize: "8.5px", color: "#64748b" }}>
+                            +{pelanggaranRapor.items.length - 5} pelanggaran lainnya
+                          </div>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+
+            {/* D. KESEHATAN & KEBERSIHAN DIRI */}
+            <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                <colgroup>
+                  <col style={{ width: "22%" }} />
+                  <col style={{ width: "28%" }} />
+                  <col style={{ width: "22%" }} />
+                  <col style={{ width: "28%" }} />
+                </colgroup>
+                <thead>
+                  <tr style={{ backgroundColor: "#f1f5f9" }}>
+                    <th colSpan={4} style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "11px", color: "#000000" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span>D. Ringkasan Kesehatan &amp; Kebersihan Diri</span>
+                        <span style={{ fontFamily: "'Traditional Arabic', serif", fontSize: "13px" }} dir="rtl">د. ملخص الصحة والنظافة الشخصية</span>
+                      </div>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {kesehatanRapor ? (
+                    <>
+                      <tr style={{ backgroundColor: "white" }}>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", fontWeight: "bold", verticalAlign: "top" }}>TB / BB</td>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px" }}>{kesehatanRapor.tinggi_badan ?? "-"} cm / {kesehatanRapor.berat_badan ?? "-"} kg</td>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", fontWeight: "bold", verticalAlign: "top" }}>Riwayat Sakit</td>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px" }}>{kesehatanRapor.riwayat_sakit || "-"}</td>
+                      </tr>
+                      <tr style={{ backgroundColor: "#fafafa" }}>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", fontWeight: "bold", verticalAlign: "top" }}>Rambut / Kuku</td>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px" }}>{kesehatanRapor.rambut || "-"} / {kesehatanRapor.kuku || "-"}</td>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", fontWeight: "bold", verticalAlign: "top" }}>Telinga / Gigi</td>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px" }}>{kesehatanRapor.telinga || "-"} / {kesehatanRapor.gigi || "-"}</td>
+                      </tr>
+                      <tr style={{ backgroundColor: "white" }}>
+                        <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", fontWeight: "bold", verticalAlign: "top" }}>Catatan Gizi / Kesehatan</td>
+                        <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 8px" }}>{kesehatanRapor.catatan_gizi || "-"}</td>
+                      </tr>
+                    </>
+                  ) : (
+                    <tr style={{ backgroundColor: "white" }}>
+                      <td colSpan={4} style={{ border: "1px solid #94a3b8", padding: "5px 8px", color: "#64748b" }}>
+                        Belum diisi oleh petugas kesehatan.
+                      </td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
 
             {/* AREA TANDA TANGAN (3 Kolom) + QR CODE RESMI PENGASUHAN */}
-            <div 
-              style={{ 
-                display: "flex", 
-                justifyContent: "space-between", 
-                alignItems: "stretch",
-                width: "100%",
-                boxSizing: "border-box",
-                marginTop: "8px", 
-                fontFamily: "Arial, Helvetica, sans-serif" 
-              }}
-            >
-              <div style={{ 
-                display: "grid", 
-                gridTemplateColumns: "1fr 1.05fr 1.55fr", 
-                textAlign: "center", 
-                fontSize: "10.5px", 
-                gap: "6px",
-                flex: 1,
-                marginRight: "16px",
-                minWidth: 0
-              }}>
-                {/* Kolom 1: Orang Tua */}
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1.05fr 1.55fr", textAlign: "center", fontSize: "10px", gap: "6px", flex: 1, marginRight: "16px", minWidth: 0 }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "128px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Orang Tua / Wali</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                    <p style={{ 
-                      fontWeight: "bold", 
-                      margin: 0, 
-                      fontSize: "10px", 
-                      whiteSpace: "nowrap",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      width: "100%",
-                      maxWidth: "130px"
-                    }}>
-                      <span>(</span>
-                      <span style={{ display: "inline-block", flex: 1, minWidth: "100px" }}>&nbsp;</span>
-                      <span>)</span>
-                    </p>
+                    <p style={{ fontWeight: "bold", margin: 0, fontSize: "10px", whiteSpace: "nowrap" }}>(__________________)</p>
                   </div>
                 </div>
-
-                {/* Kolom 2: Kepala Pengasuhan */}
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "128px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Pengasuhan</p>
@@ -2647,53 +2725,29 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                     </p>
                   </div>
                 </div>
-
-                {/* Kolom 3: Musyrif Asrama */}
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "128px", padding: "0 2px" }}>
                   <div>
-                    <p style={{ margin: 0 }}>Sukabumi, 11 Oktober 2026</p>
+                    <p style={{ margin: 0 }}>Sukabumi, {pengasuhanData?.tanggal ? new Date(pengasuhanData.tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "-"}</p>
                     <p style={{ margin: "2px 0 0 0" }}>Musyrif Pembina Asrama</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
-                      ({pengasuhanData.pengasuh_1 || "Ust. Luqmanul Hakim, S.Pd.I."})
+                      ({pengasuhanData.musyrif || "-"})
                     </p>
                   </div>
                 </div>
               </div>
 
-              {/* Sisi Kanan: QR Code Resmi Pengasuhan */}
-              <div style={{ 
-                width: "90px", 
-                height: "140px",
-                flexShrink: 0, 
-                display: "flex", 
-                flexDirection: "column", 
-                alignItems: "center", 
-                justifyContent: "flex-end",
-                textAlign: "center"
-              }}>
-                <div style={{ 
-                  padding: "5px", 
-                  backgroundColor: "white", 
-                  border: "1px solid #94a3b8", 
-                  display: "inline-block" 
-                }}>
-                  <img 
+              <div style={{ width: "90px", height: "128px", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", textAlign: "center" }}>
+                <div style={{ padding: "5px", backgroundColor: "white", border: "1px solid #94a3b8", display: "inline-block" }}>
+                  <img
                     crossOrigin="anonymous"
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=pengasuhan`}
                     alt="QR Verifikasi Pengasuhan"
                     style={{ width: "78px", height: "78px", display: "block" }}
                   />
                 </div>
-                <p style={{ 
-                  margin: "4px 0 0 0", 
-                  fontSize: "7px", 
-                  fontWeight: "bold", 
-                  letterSpacing: "0.2px", 
-                  color: "#000000",
-                  whiteSpace: "nowrap"
-                }}>
+                <p style={{ margin: "4px 0 0 0", fontSize: "7px", fontWeight: "bold", letterSpacing: "0.2px", color: "#000000", whiteSpace: "nowrap" }}>
                   Scan Verifikasi Dokumen
                 </p>
               </div>

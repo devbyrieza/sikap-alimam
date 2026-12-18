@@ -4,9 +4,9 @@ import { cekStatusSpp } from "@/lib/keuangan";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getSession } from "@/lib/auth";
 import { getStandardMapelName } from "@/lib/mapel";
-import { getRaporButtonState } from "@/lib/raporStatus";
 import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 import { getAllowedKelasIds, isWaliKelasOnlySession } from "@/lib/waliKelasScope";
+import { cekKelengkapanPasSantri } from "@/lib/raporKesiapan";
 
 export const dynamic = "force-dynamic";
 
@@ -181,28 +181,41 @@ export async function GET(req: NextRequest) {
       include: { mapel: true },
     });
 
-    // Validasi server-side untuk tombol cetak rapor (PTS vs PAS)
-    const nilaiSantriIni = allNilaiRaw.filter((n) => n.santri_id === santri.id);
-    const raporButtons = getRaporButtonState(
-      nilaiSantriIni.map((n) => ({ jenis: n.jenis, nilai: n.nilai }))
-    );
-    if (mode === "pts" && !raporButtons.ptsEnabled) {
-      return NextResponse.json(
-        {
-          error:
-            "Rapor Tengah Semester sudah tidak aktif karena Nilai Akhir Semester telah tersedia.",
-        },
-        { status: 403 }
-      );
-    }
-    if (mode === "pas" && !raporButtons.pasEnabled) {
-      return NextResponse.json(
-        {
-          error:
-            "Rapor Akhir Semester belum tersedia karena Nilai Akhir Semester belum diinput.",
-        },
-        { status: 403 }
-      );
+    // Validasi server-side: Rapor Bayangan (PTS) vs Rapor Asli (PAS)
+    const kelengkapanPas = await cekKelengkapanPasSantri({
+      santri_id: santri.id,
+      kelas_id,
+      semester: isGanjil ? "Ganjil" : "Genap",
+      tahun_ajaran,
+      kelas_nama: kelas.nama,
+      kelas_jenjang: kelas.jenjang,
+    });
+    const pasLengkap = kelengkapanPas.lengkap;
+    const raporAvailability = {
+      pas_lengkap: pasLengkap,
+      can_view_pts: waliOnly ? !pasLengkap : true,
+      can_view_pas: waliOnly ? pasLengkap : true,
+      kelengkapan_pas: kelengkapanPas,
+    };
+    if (waliOnly) {
+      if (mode === "pts" && pasLengkap) {
+        return NextResponse.json(
+          {
+            error:
+              "Rapor Bayangan (PTS) sudah dinonaktifkan karena nilai PAS sudah terisi lengkap. Silakan gunakan Rapor Asli (PAS).",
+          },
+          { status: 403 }
+        );
+      }
+      if ((mode === "pas" || mode === "akhir" || mode === "final") && !pasLengkap) {
+        return NextResponse.json(
+          {
+            error:
+              "Rapor Asli (PAS) belum tersedia karena nilai PAS belum terisi lengkap.",
+          },
+          { status: 403 }
+        );
+      }
     }
 
     // Kelompokkan sekali per santri agar tidak memindai seluruh nilai untuk tiap santri/mapel
@@ -442,6 +455,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       santri: santriInfo,
       is_locked: false,
+      rapor_availability: raporAvailability,
       spp: sppInfo,
       tahfidz,
       ujian_tahfidz: ujianTahfidz,

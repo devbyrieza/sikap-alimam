@@ -137,14 +137,14 @@ export default function RaporWaliKelasPage() {
             <Users size={28} style={{ marginRight: 12 }} /> Hub Wali Kelas
           </h1>
           <p style={{ margin: "8px 0 0 0", opacity: 0.9, fontSize: "1rem", maxWidth: 650, lineHeight: 1.5 }}>
-            Pusat kendali pencetakan Rapor Resmi (Kasyfud Darajat) berstandar internasional A4 untuk santri binaan Anda.
+            Pusat kendali pencetakan Rapor Resmi (Kasyfud Darajat) berstandar kertas F4 (default) maupun A4/Letter/Legal untuk santri binaan Anda.
           </p>
         </div>
 
         <div style={{ position: "relative", zIndex: 1, display: "none" }} className="md:!block">
           <div style={{ background: "rgba(255,255,255,0.1)", backdropFilter: "blur(10px)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 16, padding: "16px 20px", textAlign: "right" }}>
             <p style={{ margin: 0, fontSize: "12px", opacity: 0.8 }}>Format Kertas Standar</p>
-            <p style={{ margin: "4px 0 0", fontSize: "16px", fontWeight: "bold" }}>A4 (210 × 297 mm)</p>
+            <p style={{ margin: "4px 0 0", fontSize: "16px", fontWeight: "bold" }}>F4 Default · A4 / Letter / Legal</p>
             <p style={{ margin: "4px 0 0", fontSize: "11px", color: "#86efac" }}>ISO 216 Internasional</p>
           </div>
         </div>
@@ -195,10 +195,10 @@ export default function RaporWaliKelasPage() {
                 </div>
                 <div>
                   <h4 style={{ margin: 0, fontSize: "14px", fontWeight: "bold", color: "#1e40af" }}>
-                    Standarisasi Format Cetak Tunggal: Kertas A4 Internasional
+                    Format Cetak Rapor: F4 (Default) · A4 / Letter / Legal
                   </h4>
                   <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#3b82f6" }}>
-                    Cetak rapor resmi Pesantren Al-Imam Al-Islami (Managed by Al-Andalus IIBS) menggunakan standar tunggal A4 (210 × 297 mm) untuk menjamin kerapian presisi tanpa terpotong.
+                    Cetak rapor resmi Pesantren Al-Imam Al-Islami (Managed by Al-Andalus IIBS) menggunakan kertas F4 (215 × 330 mm) sebagai standar rapor fisik, dengan pilihan ukuran A4, Letter, dan Legal yang dapat dipilih langsung pada toolbar cetak.
                   </p>
                 </div>
               </div>
@@ -341,7 +341,7 @@ export default function RaporWaliKelasPage() {
                 </div>
                 <div style={{ background: "#f8fafc", borderRadius: 12, padding: "12px 16px" }}>
                   <span style={{ fontSize: "11px", fontWeight: "bold", color: "#64748b", textTransform: "uppercase" }}>Format Dokumen</span>
-                  <p style={{ margin: "4px 0 0", fontSize: "20px", fontWeight: "900", color: "#16a34a" }}>A4 Portrait</p>
+                  <p style={{ margin: "4px 0 0", fontSize: "20px", fontWeight: "900", color: "#16a34a" }}>F4 (Default)</p>
                 </div>
               </div>
             </div>
@@ -354,7 +354,7 @@ export default function RaporWaliKelasPage() {
                     Daftar Santri Kelas {selectedClassObj?.nama}
                   </h3>
                   <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#64748b" }}>
-                    Klik tombol Cetak Rapor untuk membuka lembar resmi A4 siap unduh/cetak.
+                    Klik tombol Rapor Bayangan (PTS) atau Rapor Asli (PAS) untuk membuka lembar resmi siap unduh/cetak (default F4, ukuran dapat diubah di toolbar).
                   </p>
                 </div>
                 <span style={{ background: "#f1f5f9", color: "#475569", padding: "4px 10px", borderRadius: 8, fontSize: "12px", fontWeight: "bold" }}>
@@ -382,7 +382,7 @@ export default function RaporWaliKelasPage() {
                         <th style={{ padding: "14px 20px", width: "140px" }}>NIS</th>
                         <th style={{ padding: "14px 20px" }}>Nama Lengkap Santri</th>
                         <th style={{ padding: "14px 20px", width: "140px", textAlign: "center" }}>Status</th>
-                        <th style={{ padding: "14px 20px", width: "220px", textAlign: "center" }}>Aksi Cetak</th>
+                        <th style={{ padding: "14px 20px", width: "320px", textAlign: "center" }}>Aksi Cetak</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -417,25 +417,46 @@ export default function RaporWaliKelasPage() {
                             <td style={{ padding: "14px 20px", textAlign: "center" }}>
                               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                                 <a
-                                  href={`/rapor/print/${santri.id}?semester=${semester}&tahun_ajaran=${tahunAjaran}`}
+                                  href={`/rapor/print/${santri.id}?semester=${semester}&tahun_ajaran=${tahunAjaran}&mode=pts`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   style={{
                                     display: "inline-flex",
                                     alignItems: "center",
-                                    gap: 6,
-                                    padding: "7px 14px",
+                                    gap: 5,
+                                    padding: "7px 10px",
+                                    background: "white",
+                                    color: "#550000",
+                                    border: "1px solid #550000",
+                                    borderRadius: 8,
+                                    fontSize: "11px",
+                                    fontWeight: "bold",
+                                    textDecoration: "none",
+                                  }}
+                                  title="Buka Rapor Bayangan (PTS) — default F4"
+                                >
+                                  <Printer size={13} /> Rapor Bayangan (PTS)
+                                </a>
+                                <a
+                                  href={`/rapor/print/${santri.id}?semester=${semester}&tahun_ajaran=${tahunAjaran}&mode=pas`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: 5,
+                                    padding: "7px 10px",
                                     background: "#550000",
                                     color: "white",
                                     borderRadius: 8,
-                                    fontSize: "12px",
+                                    fontSize: "11px",
                                     fontWeight: "bold",
                                     textDecoration: "none",
-                                    boxShadow: "0 2px 4px rgba(85, 0, 0, 0.2)"
+                                    boxShadow: "0 2px 4px rgba(85, 0, 0, 0.2)",
                                   }}
-                                  title="Buka Lembar Rapor Resmi A4 (210 x 297 mm)"
+                                  title="Buka Rapor Asli (PAS) — default F4"
                                 >
-                                  <Printer size={14} /> Cetak Rapor (A4)
+                                  <Printer size={13} /> Rapor Asli (PAS)
                                 </a>
                               </div>
                             </td>
