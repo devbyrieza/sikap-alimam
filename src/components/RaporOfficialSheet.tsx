@@ -92,6 +92,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
   }
 
   const { santri, nilai_akademik, kedisiplinan, absen, absen_akademik, absen_halaqoh, ujian_tahfidz, pengasuhan: propPengasuhan } = data;
+  const isRaporAkhir = data?.rapor_mode === "akhir";
+  const raporJenisLabel = isRaporAkhir ? "AKHIR SEMESTER (PAS)" : "TENGAH SEMESTER (PTS)";
+  const raporJudulLabel = isRaporAkhir ? "RAPOR AKHIR SEMESTER" : "RAPOR BAYANGAN";
+  const raporPeriodeShort = isRaporAkhir ? "PAS" : "PTS";
   const pengasuhanData: RaporPengasuhanData = propPengasuhan || getPengasuhanBySantri(
     santri?.id || "",
     santri?.nama || "",
@@ -985,7 +989,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
 
           {/* Tips Cepat Download & Cetak */}
           <div className="px-4 py-3 bg-[#440000] border-b border-white/10 text-xs text-amber-100 flex items-start gap-2.5">
-            <span className="text-base leading-none shrink-0 mt-0.5">💡</span>
+            <span className="text-base leading-none shrink-0 mt-0.5">ðŸ’¡</span>
             <div className="leading-relaxed min-w-0">
               <strong className="text-white">Pilihan Memperoleh Lembar Rapor Resmi:</strong>
               <div className="mt-1 text-white/90 text-[11px] leading-relaxed space-y-1">
@@ -1017,7 +1021,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                         : "text-white/80 hover:text-white"
                     }`}
                   >
-                    📱 Pas Layar HP
+                    ðŸ“± Pas Layar HP
                   </button>
                   <button
                     type="button"
@@ -1028,7 +1032,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                         : "text-white/80 hover:text-white"
                     }`}
                   >
-                    🔍 Geser Ukuran Asli
+                    ðŸ” Geser Ukuran Asli
                   </button>
                 </div>
               </div>
@@ -1069,7 +1073,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                 </div>
               ) : (
                 <p className="text-[10.5px] text-amber-200/90 m-0">
-                  👉 Geser ke kanan / kiri pada lembar rapor untuk membaca rincian tulisan dalam ukuran asli 100%.
+                  ðŸ‘‰ Geser ke kanan / kiri pada lembar rapor untuk membaca rincian tulisan dalam ukuran asli 100%.
                 </p>
               )}
             </div>
@@ -1162,7 +1166,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
               {/* Cara 2: Android Card */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-center gap-2 font-black text-slate-900 mb-2 text-sm">
-                  <span>📱</span>
+                  <span>ðŸ“±</span>
                   <span>Cara 2: Simpan Manual via HP Android</span>
                 </div>
                 <ol className="list-decimal pl-4 space-y-1.5 text-slate-700 text-[11.5px] leading-relaxed">
@@ -1173,7 +1177,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                     Di bagian atas layar cetak, ubah pilihan Printer menjadi <strong className="text-emerald-800 font-extrabold">"Simpan sebagai PDF"</strong> (Save as PDF).
                   </li>
                   <li>
-                    Tekan ikon lingkaran bertuliskan <strong>PDF (💾)</strong> lalu klik <strong>Simpan</strong>.
+                    Tekan ikon lingkaran bertuliskan <strong>PDF (ðŸ’¾)</strong> lalu klik <strong>Simpan</strong>.
                   </li>
                 </ol>
               </div>
@@ -1181,7 +1185,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
               {/* iPhone Card */}
               <div className="rounded-2xl border border-sky-200 bg-sky-50/70 p-4">
                 <div className="flex items-center gap-2 font-black text-sky-950 mb-2 text-sm">
-                  <span>🍏</span>
+                  <span>ðŸ</span>
                   <span>Pengguna iPhone &amp; iPad (iOS / Safari)</span>
                 </div>
                 <ol className="list-decimal pl-4 space-y-1.5 text-slate-700 text-[11.5px] leading-relaxed">
@@ -1192,7 +1196,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                     Pada pratinjau lembar rapor di bawah, lakukan gerakan <strong className="text-sky-800 font-extrabold">cubit memperbesar (Pinch-to-Zoom)</strong> dengan 2 jari Anda keluar untuk membuka PDF utuh.
                   </li>
                   <li>
-                    Tekan tombol <strong>Bagikan / Share (📤)</strong> lalu pilih <strong className="text-sky-800 font-extrabold">"Simpan ke File" (Save to Files)</strong>.
+                    Tekan tombol <strong>Bagikan / Share (ðŸ“¤)</strong> lalu pilih <strong className="text-sky-800 font-extrabold">"Simpan ke File" (Save to Files)</strong>.
                   </li>
                 </ol>
               </div>
@@ -1200,7 +1204,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
               {/* Laptop Card */}
               <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                 <div className="flex items-center gap-2 font-black text-slate-900 mb-2 text-sm">
-                  <span>💻</span>
+                  <span>ðŸ’»</span>
                   <span>Pengguna Komputer / Laptop</span>
                 </div>
                 <ol className="list-decimal pl-4 space-y-1.5 text-slate-700 text-[11.5px] leading-relaxed">
@@ -1336,10 +1340,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "10.5px", margin: "0 0 2px 0" }}>
-                      LAPORAN HASIL EVALUASI BELAJAR TENGAH SEMESTER (PTS)
+                      LAPORAN HASIL EVALUASI BELAJAR {raporJenisLabel}
                     </h3>
                     <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "9.5px", margin: 0 }}>
-                      RAPOR BAYANGAN • {indoMarhalah}
+                      {raporJudulLabel} · {indoMarhalah}
                     </h4>
                   </>
                 );
@@ -1379,7 +1383,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                       <td style={{ padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Semester</td>
                       <td style={{ padding: "1.5px 6px", border: "none" }}>:</td>
                       <td style={{ padding: "1.5px 0", border: "none" }}>
-                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester} (PTS)
+                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester} ({raporPeriodeShort})
                       </td>
                     </tr>
                     <tr style={{ border: "none" }}>
@@ -1684,7 +1688,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>* Nilai di atas merupakan Hasil Evaluasi Belajar Penilaian Tengah Semester (PTS) Murni.</p>
+            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
             <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 1: Rapor Akademik (Halaman 1 dari 3)</p>
           </div>
         </div>
@@ -1758,10 +1762,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "10.5px", margin: "0 0 2px 0" }}>
-                      LAPORAN CAPAIAN TAHFIDZ &amp; TILAWAH AL-QUR'AN (PTS)
+                      LAPORAN CAPAIAN TAHFIDZ &amp; TILAWAH AL-QUR'AN ({raporPeriodeShort})
                     </h3>
                     <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "9.5px", margin: 0 }}>
-                      RAPOR BAYANGAN • {indoMarhalah}
+                      {raporJudulLabel} · {indoMarhalah}
                     </h4>
                   </>
                 );
@@ -1801,7 +1805,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                       <td style={{ padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Semester</td>
                       <td style={{ padding: "1.5px 6px", border: "none" }}>:</td>
                       <td style={{ padding: "1.5px 0", border: "none" }}>
-                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester} (PTS)
+                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester} ({raporPeriodeShort})
                       </td>
                     </tr>
                     <tr style={{ border: "none" }}>
@@ -2281,7 +2285,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>* Dokumen ini sah dan diterbitkan secara resmi oleh Pesantren Al-Imam Al-Islami (Managed by Al-Andalus IIBS).</p>
+            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
             <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 2: Laporan Capaian Tahfidz &amp; Tilawah Al-Qur'an (Halaman 2 dari 3)</p>
           </div>
         </div>
@@ -2355,10 +2359,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "10.5px", margin: "0 0 2px 0" }}>
-                      LAPORAN EVALUASI PENGASUHAN DAN KARAKTER ASRAMA (PTS)
+                      LAPORAN EVALUASI PENGASUHAN DAN KARAKTER ASRAMA ({raporPeriodeShort})
                     </h3>
                     <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "9.5px", margin: 0 }}>
-                      RAPOR BAYANGAN • {indoMarhalah}
+                      {raporJudulLabel} · {indoMarhalah}
                     </h4>
                   </>
                 );
@@ -2712,7 +2716,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>* Dokumen ini sah dan diterbitkan secara resmi oleh Pesantren Al-Imam Al-Islami (Managed by Al-Andalus IIBS).</p>
+            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
             <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 3: Rapor Pengasuhan &amp; Karakter Asrama (Halaman 3 dari 3)</p>
           </div>
         </div>
@@ -2722,5 +2726,6 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false }: R
     </div>
   );
 }
+
 
 

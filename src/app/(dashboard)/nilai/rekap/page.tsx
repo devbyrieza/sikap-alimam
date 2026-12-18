@@ -8,7 +8,7 @@ import { getStandardMapelName } from "@/lib/mapel";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getLaporanNilaiAccess, LaporanNilaiAccess } from "@/lib/permissions";
 import { getJenjangFromKelas } from "@/lib/kelas";
-import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
+import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 
 interface Kelas {
   id: string;
@@ -56,7 +56,7 @@ export default function RekapNilaiPage() {
   useEffect(() => {
     Promise.all([
       fetch("/api/profile").then((r) => r.json()),
-      fetch("/api/master/kelas").then((r) => r.json()),
+      fetch("/api/wali-kelas/kelas").then((r) => r.json()),
     ])
       .then(([profileRes, kelasRes]) => {
         const access = getLaporanNilaiAccess({
@@ -161,8 +161,8 @@ export default function RekapNilaiPage() {
     a.nama_lengkap.localeCompare(b.nama_lengkap)
   );
 
-  // Kalkulasi Nilai Akhir per santri per mapel
-  const getAvg = (santri_id: string, mapelOrId: MapelItem | string): number | null => {
+  // Kalkulasi Nilai Akhir per santri per mapel (Rapor Bayangan PTS 40% + Rapor PAS 60%)
+  const getRingkasMapel = (santri_id: string, mapelOrId: MapelItem | string) => {
     let standardTarget = "";
     let mId = "";
     if (typeof mapelOrId === "string") {
@@ -180,93 +180,20 @@ export default function RekapNilaiPage() {
       )
     );
     if (vals.length === 0) return null;
+    return ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: semester.toLowerCase() === "ganjil" || semester === "1" });
+  };
 
-    // Helper untuk mengambil nilai tertentu
-    const getVal = (jenis: string) => {
-      const entry = vals.find(v => v.jenis === jenis);
-      return entry ? Number(entry.nilai) : 0;
-    };
-
-    // Helper untuk mengecek apakah periode memiliki setidaknya 1 nilai
-    const hasPeriode = (suffix: string, ujianKey: string) => {
-      return vals.some(v => v.jenis === `harian${suffix}` || v.jenis === `kompetensi${suffix}` || v.jenis === `sikap${suffix}` || v.jenis === ujianKey);
-    };
-
-    const calcFormula = (suffix: string, ujianKey: string) => {
-      if (suffix === "_pas") {
-        return hitungNilaiAkhirPAS({
-          harian: getVal("harian_pas"),
-          kompetensi: getVal("kompetensi_pas"),
-          sikap: getVal("sikap_pas"),
-          ujian: getVal(ujianKey),
-        });
-      }
-      // PTS tetap memakai nilai ujian murni.
-      return getVal(ujianKey);
-    };
-
-    // Jika PAS ada, gunakan PAS berbobot. Jika tidak, gunakan PTS murni.
-    if (hasPeriode("_pas", "pas")) {
-      return Math.round(calcFormula("_pas", "pas"));
-    } else if (hasPeriode("_pts", "pts")) {
-      return Math.round(calcFormula("_pts", "pts"));
-    }
-
-    // MURNI UJIAN MODE (Fallback)
-    if (vals.some(v => v.jenis === "ujian")) {
-       return Math.round(getVal("ujian"));
-    }
-
-    return null;
+  const getAvg = (santri_id: string, mapelOrId: MapelItem | string): number | null => {
+    const r = getRingkasMapel(santri_id, mapelOrId);
+    if (!r || r.raporAkhir === null) return null;
+    return Math.round(r.raporAkhir);
   };
 
   // Nilai murni (presisi desimal tanpa pembulatan) untuk keperluan tie-breaker
   const getRawAvg = (santri_id: string, mapelOrId: MapelItem | string): number | null => {
-    let standardTarget = "";
-    let mId = "";
-    if (typeof mapelOrId === "string") {
-      mId = mapelOrId;
-      const found = displayMapelList.find((m) => m.id === mapelOrId) || mapelList.find((m) => m.id === mapelOrId);
-      if (found) standardTarget = getStandardMapelName(found.nama);
-    } else {
-      mId = mapelOrId.id;
-      standardTarget = getStandardMapelName(mapelOrId.nama);
-    }
-    const vals = nilaiData.filter(
-      (n) => n.santri.id === santri_id && (
-        n.mapel.id === mId ||
-        (standardTarget ? getStandardMapelName(n.mapel.nama) === standardTarget : false)
-      )
-    );
-    if (vals.length === 0) return null;
-
-    const getVal = (jenis: string) => {
-      const entry = vals.find(v => v.jenis === jenis);
-      return entry ? Number(entry.nilai) : 0;
-    };
-
-    const hasPeriode = (suffix: string, ujianKey: string) => {
-      return vals.some(v => v.jenis === `harian${suffix}` || v.jenis === `kompetensi${suffix}` || v.jenis === `sikap${suffix}` || v.jenis === ujianKey);
-    };
-
-    if (hasPeriode("_pas", "pas")) {
-      return hitungNilaiAkhirPAS({
-        harian: getVal("harian_pas"),
-        kompetensi: getVal("kompetensi_pas"),
-        sikap: getVal("sikap_pas"),
-        ujian: getVal("pas"),
-      });
-    } else if (hasPeriode("_pts", "pts")) {
-      return getVal("pts");
-    }
-
-    if (vals.some(v => v.jenis === "ujian")) {
-      return getVal("ujian");
-    }
-
-    return Number(vals[0].nilai);
+    const r = getRingkasMapel(santri_id, mapelOrId);
+    return r ? r.raporAkhir : null;
   };
-
   const isSyariahOrBahasaMapel = (namaMapel: string): boolean => {
     const low = namaMapel.toLowerCase();
     const umumKeywords = ["matematika", "mtk", "ipa", "ips", "indonesia", "inggris", "pjok", "penjas", "seni", "pkn", "informatika", "prakarya", "kewirausahaan", "entrepreneurship"];
@@ -738,3 +665,4 @@ export default function RekapNilaiPage() {
     </div>
   );
 }
+

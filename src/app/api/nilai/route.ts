@@ -52,7 +52,20 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ nilai: formattedNilai });
 }
 
-// POST: bulk upsert nilai (High-Density)
+const JENIS_KEYS = [
+  'harian_pts',
+  'kompetensi_pts',
+  'sikap_pts',
+  'pts',
+  'harian_pas',
+  'kompetensi_pas',
+  'sikap_pas',
+  'pas',
+] as const;
+
+const LEGACY_UI_KEYS = ['harian', 'kompetensi', 'sikap', 'ujian'] as const;
+
+// POST: bulk upsert nilai (High-Density) — mendukung PTS & PAS dalam satu lembar
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) {
@@ -68,7 +81,8 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-  const { data, mapel_id, kelas_id, semester, tahun_ajaran, periode, nama_mapel_custom } = body;
+  const { data, mapel_id, kelas_id, semester, tahun_ajaran, nama_mapel_custom } = body;
+  const legacyPeriode = body.periode as string | undefined;
 
   let finalMapelId = mapel_id;
   if (!finalMapelId && nama_mapel_custom) {
@@ -85,89 +99,78 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (
-    !data ||
-    !Array.isArray(data) ||
-    !finalMapelId ||
-    !kelas_id ||
-    !semester ||
-    !tahun_ajaran ||
-    !periode
-  ) {
+  if (!data || !Array.isArray(data) || !finalMapelId || !kelas_id || !semester || !tahun_ajaran) {
     return NextResponse.json({ error: 'Data tidak lengkap' }, { status: 400 });
   }
 
-  let count = 0;
-  
-  // Data format expected: 
-  // [ { santri_id: 'uuid', nilai: { harian: 90, kompetensi: 85, sikap: null, ujian: null } } ]
+  const upsertOrDelete = async (santriId: string, jenis: string, value: unknown) => {
+    if (value === undefined) return 0;
+    if (value !== null && value !== '') {
+      const numValue = Number(value);
+      if (!Number.isFinite(numValue)) return 0;
+      const existing = await prisma.nilaiSantri.findFirst({
+        where: {
+          santri_id: santriId,
+          mapel_id: finalMapelId,
+          kelas_id,
+          semester,
+          jenis,
+          tahun_ajaran },
+        select: { id: true } });
 
-  for (const item of data) {
-    if (!item.santri_id || !item.nilai) continue;
-
-    const uiKeys = ['harian', 'kompetensi', 'sikap', 'ujian'];
-
-    for (const uiKey of uiKeys) {
-      const value = item.nilai[uiKey];
-      
-      // Map uiKey to database jenis
-      let jenis = '';
-      if (uiKey === 'ujian') {
-        jenis = periode; // "pts" or "pas"
+      if (existing) {
+        await prisma.nilaiSantri.update({
+          where: { id: existing.id },
+          data: { nilai: numValue } });
       } else {
-        jenis = `${uiKey}_${periode}`; // e.g. "harian_pts" or "kompetensi_pas"
+        await prisma.nilaiSantri.create({
+          data: {
+            santri_id: santriId,
+            mapel_id: finalMapelId,
+            kelas_id,
+            semester,
+            jenis,
+            tahun_ajaran,
+            nilai: numValue } });
       }
+      return 1;
+    }
+    // Hapus record jika user mengosongkan form
+    const existing = await prisma.nilaiSantri.findFirst({
+      where: {
+        santri_id: santriId,
+        mapel_id: finalMapelId,
+        kelas_id,
+        semester,
+        jenis,
+        tahun_ajaran }
+    });
+    if (existing) {
+      await prisma.nilaiSantri.delete({ where: { id: existing.id } });
+      return 1;
+    }
+    return 0;
+  };
 
-      // Jika value ada angkanya (bisa 0)
-      if (value !== undefined && value !== null && value !== '') {
-        const numValue = Number(value);
-        
-        // Upsert data
-        const existing = await prisma.nilaiSantri.findFirst({
-          where: {
-            santri_id: item.santri_id,
-            mapel_id: finalMapelId,
-            kelas_id,
-            semester,
-            jenis,
-            tahun_ajaran },
-          select: { id: true } });
+  let count = 0;
 
-        if (existing) {
-          await prisma.nilaiSantri.update({
-            where: { id: existing.id },
-            data: {
-              nilai: numValue } });
-        } else {
-          await prisma.nilaiSantri.create({
-            data: {
-              santri_id: item.santri_id,
-              mapel_id: finalMapelId,
-              kelas_id,
-              semester,
-              jenis,
-              tahun_ajaran,
-              nilai: numValue } });
-        }
-        count++;
-      } else if (value === '' || value === null) {
-        // Hapus record jika user mengosongkan form
-        const existing = await prisma.nilaiSantri.findFirst({
-          where: {
-            santri_id: item.santri_id,
-            mapel_id: finalMapelId,
-            kelas_id,
-            semester,
-            jenis,
-            tahun_ajaran }
-        });
-        if (existing) {
-          await prisma.nilaiSantri.delete({ where: { id: existing.id } });
-          count++;
-        }
-      } else if (value === '' || value === null) {
-         // Optionally, if value is explicitly empty, we could delete it, 
-         // but for safety in MVP, we just ignore it.
+  // Format baru:
+  // [ { santri_id, nilai: { harian_pts, kompetensi_pts, sikap_pts, pts, harian_pas, kompetensi_pas, sikap_pas, pas } } ]
+  // Format lama (kompatibilitas): [ { santri_id, nilai: { harian, kompetensi, sikap, ujian } } ] + body.periode
+  for (const item of data) {
+    if (!item?.santri_id || !item?.nilai) continue;
+    const nilaiItem = item.nilai as Record<string, unknown>;
+    const pakaiFormatBaru = JENIS_KEYS.some((key) => key in nilaiItem);
+
+    if (pakaiFormatBaru) {
+      for (const jenis of JENIS_KEYS) {
+        count += await upsertOrDelete(item.santri_id, jenis, nilaiItem[jenis]);
+      }
+    } else if (legacyPeriode) {
+      const periode = String(legacyPeriode).toLowerCase(); // pts | pas
+      for (const uiKey of LEGACY_UI_KEYS) {
+        const jenis = uiKey === 'ujian' ? periode : `${uiKey}_${periode}`;
+        count += await upsertOrDelete(item.santri_id, jenis, nilaiItem[uiKey]);
       }
     }
   }

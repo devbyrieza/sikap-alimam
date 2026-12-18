@@ -50,7 +50,7 @@ export default function RaporWaliKelasPage() {
   useEffect(() => {
     Promise.all([
       fetch("/api/profile").then((r) => r.json()),
-      fetch("/api/master/kelas").then((r) => r.json()),
+      fetch("/api/wali-kelas/kelas").then((r) => r.json()),
     ])
       .then(([profileRes, kelasRes]) => {
         const access = getLaporanNilaiAccess({
@@ -154,9 +154,10 @@ export default function RaporWaliKelasPage() {
         {/* MODULE NAVIGATION TABS */}
         <ModuleTabs
           tabs={[
-            { label: "Dashboard Kelas", href: "/wali-kelas", exact: true, icon: <Users size={16} /> },
+            { label: "Nilai & Pantau Guru", href: "/wali-kelas", exact: true, icon: <BarChart3 size={16} /> },
+            { label: "Sikap & Ekskul", href: "/wali-kelas/sikap", exact: true, icon: <Users size={16} /> },
             { label: "Cetak Rapor", href: "/wali-kelas/rapor", exact: true, icon: <FileText size={16} /> },
-            { label: "Rekap Nilai Total", href: "/nilai/rekap", exact: true, icon: <BarChart3 size={16} /> },
+            { label: "Rekap Nilai", href: "/nilai/rekap", exact: true, icon: <BarChart3 size={16} /> },
           ]}
         />
 
@@ -453,3 +454,4 @@ export default function RaporWaliKelasPage() {
     </div>
   );
 }
+

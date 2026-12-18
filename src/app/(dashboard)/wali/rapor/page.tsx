@@ -40,7 +40,7 @@ import RaporOfficialSheet from "@/components/RaporOfficialSheet";
 import ModalKonfirmasiSPP from "@/components/ModalKonfirmasiSPP";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { calculateHalaman, formatMateriUjianTahfidz } from "@/lib/quran-madinah";
-import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
+import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 
 /* ═══════════════════════════ Konfigurasi ═══════════════════════════ */
 
@@ -227,64 +227,28 @@ function predikatColor(n: number | null): string {
   return "text-red-600";
 }
 
-/** PTS memakai nilai ujian murni; PAS memakai nilai akhir berbobot. */
-function groupAkademik(rows: any[]): NilaiItem[] {
-  const map = new Map<
-    string,
-    {
-      base: any;
-      pts: number | null;
-      pas: number | null;
-      harianPas: number | null;
-      kompetensiPas: number | null;
-      sikapPas: number | null;
-    }
-  >();
+/** Nilai rapor akhir = 40% Rapor Bayangan PTS + 60% Rapor PAS. */
+function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiItem[] {
+  const map = new Map<string, { base: any; raw: any[] }>();
 
   rows.forEach((n) => {
-    if (!map.has(n.mapel_id)) {
-      map.set(n.mapel_id, {
-        base: n,
-        pts: null,
-        pas: null,
-        harianPas: null,
-        kompetensiPas: null,
-        sikapPas: null,
-      });
-    }
-    const entry = map.get(n.mapel_id)!;
-    const jenis = String(n.jenis ?? "").toLowerCase();
-    const val = Number(n.nilai) || 0;
-
-    if (jenis === "harian_pas") entry.harianPas = val;
-    else if (jenis === "kompetensi_pas") entry.kompetensiPas = val;
-    else if (jenis === "sikap_pas") entry.sikapPas = val;
-    else if (jenis === "pas" || jenis === "ujian_akhir") entry.pas = val;
-    else if (jenis === "pts") entry.pts = val;
-    else if (classifyJenis(jenis) === "ujian" && entry.pts === null) entry.pts = val;
+    if (!map.has(n.mapel_id)) map.set(n.mapel_id, { base: n, raw: [] });
+    map.get(n.mapel_id)!.raw.push(n);
   });
 
   const order: Record<Kategori, number> = { syariah: 1, bahasa: 2, umum: 3 };
 
   return Array.from(map.values())
-    .map(({ base, pts, pas, harianPas, kompetensiPas, sikapPas }): NilaiItem => {
-      const hasPas = pas !== null;
-      const nilaiAkhirNum = hasPas
-        ? Math.round(
-            hitungNilaiAkhirPAS({
-              harian: harianPas,
-              kompetensi: kompetensiPas,
-              sikap: sikapPas,
-              ujian: pas,
-            }) * 10
-          ) / 10
-        : pts;
+    .map(({ base, raw }): NilaiItem => {
+      const ringkas = ringkasNilaiMapel(raw.map((r) => ({ jenis: r.jenis, nilai: r.nilai })), opsi);
+      const nilaiAkhirNum =
+        ringkas.raporAkhir !== null ? Math.round(ringkas.raporAkhir * 10) / 10 : null;
       return {
         mapel_id: base.mapel_id,
         mapel_nama: base.mapel_nama,
         mapel_kategori: base.mapel_kategori,
-        ujian: hasPas ? pas : pts,
-        labelUjian: hasPas ? "Nilai PAS" : "Nilai PTS Murni",
+        ujian: ringkas.pas.ujian ?? ringkas.pts.ujian,
+        labelUjian: ringkas.pas.ada ? "Nilai PAS" : "Nilai PTS",
         kategori: getKategoriMapel(base.mapel_nama),
         kkm: getKkm(base.mapel_nama),
         nilaiAkhir: nilaiAkhirNum !== null ? nilaiAkhirNum.toFixed(1) : null,
@@ -293,11 +257,10 @@ function groupAkademik(rows: any[]): NilaiItem[] {
       };
     })
     .sort((a, b) => {
-      if (order[a.kategori] !== order[b.kategori]) return order[a.kategori] - order[b.kategori];
-      return a.mapel_nama.localeCompare(b.mapel_nama, "id");
+      const diff = order[a.kategori] - order[b.kategori];
+      return diff !== 0 ? diff : a.mapel_nama.localeCompare(b.mapel_nama, "id");
     });
 }
-
 /**
  * LEGACY — dibawa apa adanya dari kode sebelumnya.
  * Untuk Surah Yusuf, bila rentang ayat kosong atau tertukar (11–13), ditampilkan "Ayat 1 - 52",
@@ -496,8 +459,8 @@ function ProfileBanner({
         imageHeight: 180,
         showDenyButton: true,
         showCancelButton: true,
-        confirmButtonText: "📷 Ganti Foto Baru",
-        denyButtonText: "🗑️ Hapus Foto",
+        confirmButtonText: "ðŸ“· Ganti Foto Baru",
+        denyButtonText: "ðŸ—‘️ Hapus Foto",
         cancelButtonText: "Tutup",
         confirmButtonColor: "#550000",
         denyButtonColor: "#be123c",
@@ -918,7 +881,7 @@ function LockedPanel({
 
         <p className="mx-auto mt-3 max-w-2xl text-xs leading-relaxed text-slate-600 sm:text-sm">
           Afwan Bapak/Ibu Wali Santri dari ananda <strong className="text-slate-900">{santri.nama}</strong> ({santri.kelas}),
-          seluruh akses laporan hasil belajar (Lembar Rapor PTS Murni, Nilai Akademik, Rekap Presensi, Jurnal Pengajar,
+          seluruh akses laporan hasil belajar (Lembar Rapor PTS & PAS, Nilai Akademik, Rekap Presensi, Jurnal Pengajar,
           dan Mutabaah Tahfidz Al-Qur&apos;an) saat ini dinonaktifkan sementara hingga kewajiban administrasi SPP
           diselesaikan.
         </p>
@@ -1151,7 +1114,7 @@ function TabRapor({ printId, cetakData, cetakError }: { printId: string; cetakDa
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  📱 Pas Layar HP
+                  ðŸ“± Pas Layar HP
                 </button>
                 <button
                   type="button"
@@ -1162,7 +1125,7 @@ function TabRapor({ printId, cetakData, cetakError }: { printId: string; cetakDa
                       : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
-                  🔍 Geser Ukuran Asli
+                  ðŸ” Geser Ukuran Asli
                 </button>
               </div>
             </div>
@@ -2137,7 +2100,7 @@ export default function RaporWaliPage() {
   };
 
   /* ── Turunan data ── */
-  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? []), [data]);
+  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? [], { ptsMurni: SEMESTER === "Ganjil" }), [data]);
 
   const mapelListNames = useMemo<string[]>(() => {
     const names = new Set<string>();
@@ -2352,3 +2315,6 @@ export default function RaporWaliPage() {
     </div>
   );
 }
+
+
+

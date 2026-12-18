@@ -31,10 +31,11 @@ import Swal from "sweetalert2";
 import JurnalDetailModal from "@/components/JurnalDetailModal";
 import WaliAccessLocked from "@/components/WaliAccessLocked";
 import { getOfficialNis } from "@/lib/officialSantri";
-import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
+import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 
 /* ═══════════════════════════ Konfigurasi ═══════════════════════════ */
 const TAHUN_AJARAN = "2026/2027";
+const SEMESTER = "Ganjil";
 const SCHOOL_LINE = "Pesantren Al-Imam Al-Islami • Managed by Al-Andalus IIBS";
 
 type TabAkademik = "nilai" | "presensi" | "jurnal";
@@ -105,63 +106,27 @@ function predikatColor(n: number | null): string {
   return "text-red-600";
 }
 
-function groupAkademik(rows: any[]): NilaiItem[] {
-  const map = new Map<
-    string,
-    {
-      base: any;
-      pts: number | null;
-      pas: number | null;
-      harianPas: number | null;
-      kompetensiPas: number | null;
-      sikapPas: number | null;
-    }
-  >();
+function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiItem[] {
+  const map = new Map<string, { base: any; raw: any[] }>();
 
   rows.forEach((n) => {
-    if (!map.has(n.mapel_id)) {
-      map.set(n.mapel_id, {
-        base: n,
-        pts: null,
-        pas: null,
-        harianPas: null,
-        kompetensiPas: null,
-        sikapPas: null,
-      });
-    }
-    const entry = map.get(n.mapel_id)!;
-    const jenis = String(n.jenis ?? "").toLowerCase();
-    const val = Number(n.nilai) || 0;
-
-    if (jenis === "harian_pas") entry.harianPas = val;
-    else if (jenis === "kompetensi_pas") entry.kompetensiPas = val;
-    else if (jenis === "sikap_pas") entry.sikapPas = val;
-    else if (jenis === "pas" || jenis === "ujian_akhir") entry.pas = val;
-    else if (jenis === "pts") entry.pts = val;
-    else if (classifyJenis(jenis) === "ujian" && entry.pts === null) entry.pts = val;
+    if (!map.has(n.mapel_id)) map.set(n.mapel_id, { base: n, raw: [] });
+    map.get(n.mapel_id)!.raw.push(n);
   });
 
   const order: Record<Kategori, number> = { syariah: 1, bahasa: 2, umum: 3 };
 
   return Array.from(map.values())
-    .map(({ base, pts, pas, harianPas, kompetensiPas, sikapPas }): NilaiItem => {
-      const hasPas = pas !== null;
-      const nilaiAkhirNum = hasPas
-        ? Math.round(
-            hitungNilaiAkhirPAS({
-              harian: harianPas,
-              kompetensi: kompetensiPas,
-              sikap: sikapPas,
-              ujian: pas,
-            }) * 10
-          ) / 10
-        : pts;
+    .map(({ base, raw }): NilaiItem => {
+      const ringkas = ringkasNilaiMapel(raw.map((r) => ({ jenis: r.jenis, nilai: r.nilai })), opsi);
+      const nilaiAkhirNum =
+        ringkas.raporAkhir !== null ? Math.round(ringkas.raporAkhir * 10) / 10 : null;
       return {
         mapel_id: base.mapel_id,
         mapel_nama: base.mapel_nama,
         mapel_kategori: base.mapel_kategori,
-        ujian: hasPas ? pas : pts,
-        labelUjian: hasPas ? "Nilai PAS" : "Nilai PTS Murni",
+        ujian: ringkas.pas.ujian ?? ringkas.pts.ujian,
+        labelUjian: ringkas.pas.ada ? "Nilai PAS" : "Nilai PTS",
         kategori: getKategoriMapel(base.mapel_nama),
         kkm: getKkm(base.mapel_nama),
         nilaiAkhir: nilaiAkhirNum !== null ? nilaiAkhirNum.toFixed(1) : null,
@@ -174,7 +139,6 @@ function groupAkademik(rows: any[]): NilaiItem[] {
       return diff !== 0 ? diff : a.mapel_nama.localeCompare(b.mapel_nama, "id");
     });
 }
-
 function formatTanggal(iso: string | null | undefined): string {
   if (!iso) return "-";
   try {
@@ -225,8 +189,8 @@ function ProfileBanner({
         imageHeight: 180,
         showDenyButton: true,
         showCancelButton: true,
-        confirmButtonText: "📷 Ganti Foto Baru",
-        denyButtonText: "🗑️ Hapus Foto",
+        confirmButtonText: "ðŸ“· Ganti Foto Baru",
+        denyButtonText: "ðŸ—‘️ Hapus Foto",
         cancelButtonText: "Tutup",
         confirmButtonColor: "#550000",
         denyButtonColor: "#be123c",
@@ -561,7 +525,7 @@ export default function WaliAkademikPage() {
   };
 
   /* ── Turunan Data ── */
-  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? []), [data]);
+  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? [], { ptsMurni: SEMESTER === "Ganjil" }), [data]);
 
   const mapelListNames = useMemo<string[]>(() => {
     const names = new Set<string>();
@@ -1052,3 +1016,4 @@ export default function WaliAkademikPage() {
     </div>
   );
 }
+

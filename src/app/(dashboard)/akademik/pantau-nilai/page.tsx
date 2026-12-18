@@ -5,7 +5,7 @@ import { ArrowLeft, BookOpen, Search, Loader2, User, Filter, AlertCircle, BarCha
 import Link from "next/link";
 import Swal from "sweetalert2";
 import { getLaporanNilaiAccess, LaporanNilaiAccess } from "@/lib/permissions";
-import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
+import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 
 interface Kelas { id: string; nama: string; }
 interface Mapel { id: string; nama: string; }
@@ -46,13 +46,21 @@ export default function PantauNilaiPage() {
   useEffect(() => {
     Promise.all([
       fetch("/api/profile").then(r => r.json()),
-      fetch("/api/master/kelas").then(r => r.json()),
+      fetch("/api/wali-kelas/kelas").then(r => r.json()),
       fetch("/api/master/santri").then(r => r.json())
     ]).then(([profileRes, kelasRes, santriRes]) => {
       const access = getLaporanNilaiAccess(profileRes);
       setAccessInfo(access);
-      setKelasList(kelasRes.kelas || []);
-      setAllSantri(santriRes.data || santriRes.santri || []);
+      const kelasData = kelasRes.kelas || [];
+      const allowedIds = new Set(kelasData.map((k: { id: string }) => k.id));
+      setKelasList(kelasData);
+      const semuaSantri = santriRes.data || santriRes.santri || [];
+      setAllSantri(
+        semuaSantri.filter(
+          (s: { kelas_id?: string; kelas?: { id?: string } }) =>
+            (s.kelas_id && allowedIds.has(s.kelas_id)) || (s.kelas?.id && allowedIds.has(s.kelas.id)),
+        ),
+      );
     }).catch(() => {})
       .finally(() => {
         setAuthLoading(false);
@@ -120,40 +128,11 @@ export default function PantauNilaiPage() {
 
   // --- CALCULATION HELPERS ---
   const getNilaiAkhir = (vals: NilaiEntry[]) => {
-    const getVal = (jenis: string) => {
-      const entry = vals.find(v => v.jenis === jenis);
-      return entry ? Number(entry.nilai) : 0;
-    };
-    const hasPeriode = (suffix: string, ujianKey: string) => {
-      return vals.some(v => v.jenis === `harian${suffix}` || v.jenis === `kompetensi${suffix}` || v.jenis === `sikap${suffix}` || v.jenis === ujianKey);
-    };
-    const calcFormula = (suffix: string, ujianKey: string) => {
-      if (suffix === "_pas") {
-        return hitungNilaiAkhirPAS({
-          harian: getVal("harian_pas"),
-          kompetensi: getVal("kompetensi_pas"),
-          sikap: getVal("sikap_pas"),
-          ujian: getVal(ujianKey),
-        });
-      }
-      // PTS / UJIAN MODE: Nilai Akhir adalah nilai ujian murni
-      return getVal(ujianKey);
-    };
-
-    if (hasPeriode("_pas", "pas")) {
-      return Math.round(calcFormula("_pas", "pas") * 10) / 10;
-    } else if (hasPeriode("_pts", "pts")) {
-      return Math.round(calcFormula("_pts", "pts") * 10) / 10;
-    }
-    
-    // MURNI UJIAN MODE (for Al-Imam recent rule, let's just fallback to calcFormula without suffix)
-    if (vals.some(v => v.jenis === "ujian")) {
-       return Math.round(calcFormula("", "ujian") * 10) / 10;
-    }
-
-    return null;
+    if (!vals || vals.length === 0) return null;
+    const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: semester.toLowerCase() === "ganjil" || semester === "1" });
+    if (ringkas.raporAkhir === null) return null;
+    return Math.round(ringkas.raporAkhir * 10) / 10;
   };
-
   const filteredSantriList = santriList.filter(s => 
     searchSantri === "" || 
     s.nama_lengkap.toLowerCase().includes(searchSantri.toLowerCase()) || 
@@ -265,6 +244,17 @@ export default function PantauNilaiPage() {
         </div>
       </div>
 
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          Ingin mengecek <b>guru mapel mana saja yang belum input nilai PTS/PAS</b>? Buka menu Hub Wali Kelas.
+        </span>
+        <Link
+          href="/wali-kelas"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#550000] text-white px-3 py-1.5 text-[11px] font-extrabold"
+        >
+          Buka Hub Wali Kelas
+        </Link>
+      </div>
       {/* FILTER BAR */}
       <div className="bg-white/90 backdrop-blur rounded-2xl shadow-lg border border-slate-200/60 p-5 md:p-6 sticky top-4 z-40">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
@@ -496,3 +486,5 @@ export default function PantauNilaiPage() {
     </div>
   );
 }
+
+

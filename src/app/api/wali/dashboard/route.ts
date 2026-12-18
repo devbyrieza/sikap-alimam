@@ -5,7 +5,7 @@ import { getOfficialNis } from "@/lib/officialSantri";
 import { getRaporButtonState } from "@/lib/raporStatus";
 import { computeHalaqohSummary } from "@/lib/halaqohSummary";
 import { getStandardMapelName } from "@/lib/mapel";
-import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
+import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 
 export const dynamic = "force-dynamic";
 
@@ -204,6 +204,7 @@ export async function GET(req: NextRequest) {
         pts: number | null;
         pas: number | null;
         nilaiAkhir: number | null;
+        raw: { jenis: string; nilai: number }[];
       }
     >();
 
@@ -219,36 +220,23 @@ export async function GET(req: NextRequest) {
         pts: null,
         pas: null,
         nilaiAkhir: null,
+        raw: [],
       };
-      const val = Number(n.nilai);
-      if (n.jenis === "harian" || n.jenis === "harian_pas" || n.jenis === "harian_pts") {
-        existing.harian = val;
-        if (n.jenis === "harian_pas") existing.harianPas = val;
-      } else if (n.jenis === "kompetensi_pas") {
-        existing.kompetensiPas = val;
-      } else if (n.jenis === "sikap_pas") {
-        existing.sikapPas = val;
-      } else if (n.jenis === "pts") {
-        existing.pts = val;
-      } else if (n.jenis === "pas" || n.jenis === "ujian_akhir") {
-        existing.pas = val;
-      }
-      if (existing.pas !== null) {
-        existing.nilaiAkhir =
-          Math.round(
-            hitungNilaiAkhirPAS({
-              harian: existing.harianPas,
-              kompetensi: existing.kompetensiPas,
-              sikap: existing.sikapPas,
-              ujian: existing.pas,
-            }) * 10
-          ) / 10;
-      } else {
-        existing.nilaiAkhir = existing.pts ?? existing.harian;
-      }
+      existing.raw.push({ jenis: String(n.jenis || ""), nilai: Number(n.nilai) || 0 });
       mapelScoreMap.set(stdName, existing);
     }
 
+    for (const existing of mapelScoreMap.values()) {
+      const ringkas = ringkasNilaiMapel(existing.raw, { ptsMurni: isGanjil });
+      existing.harian = ringkas.pts.harian ?? ringkas.pas.harian;
+      existing.harianPas = ringkas.pas.harian;
+      existing.kompetensiPas = ringkas.pas.kompetensi;
+      existing.sikapPas = ringkas.pas.sikap;
+      existing.pts = ringkas.pts.ujian;
+      existing.pas = ringkas.pas.ujian;
+      existing.nilaiAkhir =
+        ringkas.raporAkhir !== null ? Math.round(ringkas.raporAkhir * 10) / 10 : null;
+    }
     // Deduplikasi mapel dropdown jurnal
     const seenMapel = new Map<string, { id: string; nama: string }>();
     for (const m of mapelKelas) {
@@ -294,7 +282,7 @@ export async function GET(req: NextRequest) {
           alpha: alphaJpl,
         },
         mapelOptions: Array.from(seenMapel.values()),
-        ujianNilai: Array.from(mapelScoreMap.values()),
+        ujianNilai: Array.from(mapelScoreMap.values()).map(({ raw: _raw, ...rest }) => rest),
         ekskul: ekskulRows.map((e) => ({
           id: e.id,
           namaEkskul: e.nama_ekskul,
@@ -358,3 +346,4 @@ export async function GET(req: NextRequest) {
     );
   }
 }
+

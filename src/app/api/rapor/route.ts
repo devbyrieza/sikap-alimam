@@ -5,7 +5,8 @@ import { getOfficialNis } from "@/lib/officialSantri";
 import { getSession } from "@/lib/auth";
 import { getStandardMapelName } from "@/lib/mapel";
 import { getRaporButtonState } from "@/lib/raporStatus";
-import { hitungNilaiAkhirPAS } from "@/lib/nilaiAkhir";
+import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { getAllowedKelasIds, isWaliKelasOnlySession } from "@/lib/waliKelasScope";
 
 export const dynamic = "force-dynamic";
 
@@ -99,6 +100,15 @@ export async function GET(req: NextRequest) {
     });
     if (!santri) {
       return NextResponse.json({ error: "Santri not found" }, { status: 404 });
+    }
+    if (!waliOnly && isWaliKelasOnlySession(session)) {
+      const { kelasIds } = await getAllowedKelasIds(session);
+      if (kelasIds && !kelasIds.includes(santri.kelas_id)) {
+        return NextResponse.json(
+          { error: "Forbidden: Santri ini bukan anggota kelas binaan Anda" },
+          { status: 403 },
+        );
+      }
     }
     if (!santri.kelas || !santri.kelas_id) {
       return NextResponse.json({ error: "Santri belum ditempatkan di kelas" }, { status: 404 });
@@ -204,35 +214,16 @@ export async function GET(req: NextRequest) {
       else rowsBySantri.set(r.santri_id, [r]);
     });
 
-    /** Nilai murni (tanpa pembulatan) satu santri untuk satu mapel standar. */
+    /** Nilai rapor akhir (40% Rapor Bayangan PTS + 60% Rapor PAS) satu santri untuk satu mapel standar. */
     const getRawStudentScore = (sId: string, std: string): number | null => {
       const vals = (rowsBySantri.get(sId) ?? []).filter((n) => n.std === std);
       if (vals.length === 0) return null;
 
-      const getVal = (jenis: string) => {
-        const entry = vals.find((v) => v.jenis === jenis);
-        return entry ? Number(entry.nilai) : 0;
-      };
-      const hasPeriode = (suffix: string, ujianKey: string) =>
-        vals.some(
-          (v) =>
-            v.jenis === `harian${suffix}` ||
-            v.jenis === `kompetensi${suffix}` ||
-            v.jenis === `sikap${suffix}` ||
-            v.jenis === ujianKey,
-        );
-
-      if (hasPeriode("_pas", "pas")) {
-        return hitungNilaiAkhirPAS({
-          harian: getVal("harian_pas"),
-          kompetensi: getVal("kompetensi_pas"),
-          sikap: getVal("sikap_pas"),
-          ujian: getVal("pas"),
-        });
-      }
-      if (hasPeriode("_pts", "pts")) return getVal("pts");
-      if (vals.some((v) => v.jenis === "ujian")) return getVal("ujian");
-      return Number(vals[0].nilai);
+      const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: isGanjil });
+      if (ringkas.raporAkhir !== null) return ringkas.raporAkhir;
+      const ujian = vals.find((v) => v.jenis === "ujian");
+      if (ujian) return Number(ujian.nilai) || 0;
+      return Number(vals[0].nilai) || 0;
     };
 
     // Daftar mapel standar yang ada di kelas ini

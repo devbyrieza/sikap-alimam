@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { isWaliKelasSession } from "@/lib/waliAccess";
+import { getWaliKelasScope } from "@/lib/waliKelasScope";
 
 export const dynamic = "force-dynamic";
 
@@ -17,15 +18,31 @@ export async function GET(req: NextRequest) {
     const semester = searchParams.get("semester") || "Ganjil";
     const tahunAjaran = searchParams.get("tahun_ajaran") || "2026/2027";
 
-    const kelasList = await prisma.kelas.findMany({
-      where: { is_active: true },
-      orderBy: { nama: "asc" },
-      select: { id: true, nama: true, jenjang: true, wali_kelas_id: true },
-    });
+    const scope = await getWaliKelasScope(session);
+    const kelasList = scope.kelasList.map((k) => ({
+      id: k.id,
+      nama: k.nama,
+      jenjang: k.jenjang,
+      wali_kelas_id: k.wali_kelas_id,
+    }));
+
+    if (!scope.isFullAccess && kelasId && !kelasList.some((k) => k.id === kelasId)) {
+      return NextResponse.json(
+        { success: false, error: "Forbidden: Kelas ini bukan kelas binaan Anda" },
+        { status: 403 },
+      );
+    }
 
     const targetKelasId = kelasId || kelasList[0]?.id || "";
     if (!targetKelasId) {
-      return NextResponse.json({ success: true, kelasList: [], santriList: [] });
+      return NextResponse.json({
+        success: true,
+        kelasList: [],
+        santriList: [],
+        message: scope.isFullAccess
+          ? "Belum ada kelas aktif."
+          : "Akun Anda belum ditautkan sebagai wali kelas pada kelas mana pun.",
+      });
     }
 
     const santriRows = await prisma.santriAktif.findMany({
@@ -44,6 +61,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      isFullAccess: scope.isFullAccess,
       kelasList,
       selectedKelasId: targetKelasId,
       santriList: santriRows.map((s) => ({
@@ -85,6 +103,21 @@ export async function POST(req: NextRequest) {
         { success: false, error: "Santri, nilai sikap, dan nilai kedisiplinan wajib diisi." },
         { status: 400 }
       );
+    }
+
+    const scope = await getWaliKelasScope(session);
+    if (!scope.isFullAccess) {
+      const santri = await prisma.santriAktif.findUnique({
+        where: { id: santri_id },
+        select: { kelas_id: true },
+      });
+      const allowedIds = scope.kelasList.map((k) => k.id);
+      if (!santri || !allowedIds.includes(santri.kelas_id)) {
+        return NextResponse.json(
+          { success: false, error: "Forbidden: Santri ini bukan anggota kelas binaan Anda" },
+          { status: 403 },
+        );
+      }
     }
 
     const pegawai = await prisma.pegawai.findFirst({
