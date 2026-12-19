@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Printer, Smartphone, ZoomIn, ZoomOut, RotateCcw, Download, HelpCircle, X, CheckCircle2, Loader2 } from "lucide-react";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { surahData, calculateHalaman, searchSurah } from "@/lib/quran-madinah";
-import { PENGASUHAN_ASPEK } from "@/lib/pengasuhanRules";
+import { PENGASUHAN_ASPEK, normalizeCatatanMusyrif } from "@/lib/pengasuhanRules";
 
 type PaperKey = "F4" | "A4" | "Letter" | "Legal";
 
@@ -182,6 +182,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const absenAkad = absen_akademik || { sakit: 0, izin: 0, alpha: 0, total: 0 };
   const absenHalaq = absen_halaqoh || absen || { sakit: 0, izin: 0, alpha: 0, total: 0 };
   const paper = PAPER_SIZES[paperKey];
+  // Skala cetak aman: muat 1 lembar per halaman di F4 maupun A4
+  const printScale = paper.contentHeightMm > 280 ? Number((275 / paper.contentHeightMm).toFixed(3)) : 1;
   const displayNis = (santri?.nama ? getOfficialNis(santri.nama) : null) || santri?.nis || "-";
 
   const toArabicNum = (num: number | string) => {
@@ -952,6 +954,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           }
 
           .rapor-page {
+            zoom: ${printScale};
             max-width: 100% !important;
             width: 100% !important;
             box-shadow: none !important;
@@ -2543,7 +2546,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                         ) : null}
                       </td>
                       <td style={{ border: "1px solid #94a3b8", padding: "4px 8px", verticalAlign: "top", lineHeight: "1.35", color: "#334155", fontSize: "9.5px" }}>
-                        {a.catatan || (pengasuhanData.tersedia ? "-" : "Belum diisi oleh musyrif/pengasuh.")}
+                        {normalizeCatatanMusyrif(a.catatan || "") || (pengasuhanData.tersedia ? "-" : "Belum diisi oleh musyrif/pengasuh.")}
                       </td>
                       <td style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "center", verticalAlign: "middle" }}>
                         <div style={{ fontWeight: "bold", color: "#0f172a" }}>{a.nilai || "-"}</div>

@@ -42,12 +42,26 @@ export function isValidPengasuhanSkala(val: unknown): val is PengasuhanSkala {
   return typeof val === "string" && (PENGASUHAN_SKALA as readonly string[]).includes(val);
 }
 
+/** Bersihkan awalan ganda seperti "Selalu terlihat Selalu terlihat ..." */
+export function normalizeCatatanMusyrif(raw: string): string {
+  let text = String(raw || "").trim();
+  for (let i = 0; i < 5; i++) {
+    const matched = CATATAN_MUSYRIF_PREFIXES.find((p) => text.startsWith(p));
+    if (!matched) break;
+    const rest = text.slice(matched.length).trimStart();
+    const hasAnotherPrefix = CATATAN_MUSYRIF_PREFIXES.some((p) => rest.startsWith(p));
+    if (!hasAnotherPrefix) break;
+    text = rest;
+  }
+  return text;
+}
+
 export function validateCatatanMusyrif(catatan: string): {
   valid: boolean;
   error?: string;
   normalized?: string;
 } {
-  const trimmed = (catatan || "").trim();
+  const trimmed = normalizeCatatanMusyrif(catatan || "");
   if (!trimmed) {
     return { valid: false, error: "Catatan tambahan musyrif/pengasuh wajib diisi." };
   }
@@ -76,7 +90,7 @@ export function parseCatatanMusyrifMap(
   if (typeof raw === "object") {
     const map: Partial<PengasuhanCatatanMap> = {};
     for (const aspek of PENGASUHAN_ASPEK) {
-      if (typeof raw[aspek.key] === "string") map[aspek.key] = raw[aspek.key];
+      if (typeof raw[aspek.key] === "string") map[aspek.key] = normalizeCatatanMusyrif(raw[aspek.key]);
     }
     return { isPerAspek: true, map };
   }
@@ -87,7 +101,7 @@ export function parseCatatanMusyrifMap(
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
         const map: Partial<PengasuhanCatatanMap> = {};
         for (const aspek of PENGASUHAN_ASPEK) {
-          if (typeof parsed[aspek.key] === "string") map[aspek.key] = parsed[aspek.key];
+          if (typeof parsed[aspek.key] === "string") map[aspek.key] = normalizeCatatanMusyrif(parsed[aspek.key]);
         }
         return { isPerAspek: true, map };
       }
@@ -95,7 +109,7 @@ export function parseCatatanMusyrifMap(
       // fall through as legacy text
     }
   }
-  return { isPerAspek: false, map: {}, legacyText: trimmed };
+  return { isPerAspek: false, map: {}, legacyText: normalizeCatatanMusyrif(trimmed) };
 }
 
 export function validateCatatanMusyrifMap(input: unknown): {
