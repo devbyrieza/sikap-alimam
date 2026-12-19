@@ -839,7 +839,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         
         @media print {
           @page { 
-            size: ${paper.cssSize} portrait; 
+            size: ${paper.cssSize}; 
             margin: 11mm 6mm 2mm 13mm; 
           }
           * {
@@ -2630,7 +2630,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                             </tr>
                           </thead>
                           <tbody>
-                            {pelanggaranRapor.items.slice(0, 5).map((item: any, idx: number) => (
+                            {pelanggaranRapor.items.slice(0, 3).map((item: any, idx: number) => (
                               <tr key={item.id || idx} style={{ backgroundColor: idx % 2 === 0 ? "white" : "#fafafa" }}>
                                 <td style={{ borderBottom: "1px solid #e2e8f0", borderRight: "1px solid #e2e8f0", padding: "2.5px 6px", whiteSpace: "nowrap" }}>{item.tanggal}</td>
                                 <td style={{ borderBottom: "1px solid #e2e8f0", borderRight: "1px solid #e2e8f0", padding: "2.5px 6px" }}>{item.pelanggaran}</td>
@@ -2640,9 +2640,9 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                             ))}
                           </tbody>
                         </table>
-                        {pelanggaranRapor.items.length > 5 ? (
+                        {pelanggaranRapor.items.length > 3 ? (
                           <div style={{ padding: "3px 6px", fontSize: "8.5px", color: "#64748b" }}>
-                            +{pelanggaranRapor.items.length - 5} pelanggaran lainnya
+                            +{pelanggaranRapor.items.length - 3} pelanggaran lainnya
                           </div>
                         ) : null}
                       </td>
@@ -2705,7 +2705,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             {/* AREA TANDA TANGAN (3 Kolom) + QR CODE RESMI PENGASUHAN */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "Arial, Helvetica, sans-serif" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1.05fr 1.55fr", textAlign: "center", fontSize: "10px", gap: "6px", flex: 1, marginRight: "16px", minWidth: 0 }}>
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "128px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Orang Tua / Wali</p>
@@ -2714,7 +2714,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10px", whiteSpace: "nowrap" }}>(__________________)</p>
                   </div>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "128px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Pengasuhan</p>
@@ -2725,7 +2725,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     </p>
                   </div>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "128px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Sukabumi, {pengasuhanData?.tanggal ? new Date(pengasuhanData.tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "-"}</p>
                     <p style={{ margin: "2px 0 0 0" }}>Musyrif Pembina Asrama</p>
@@ -2738,7 +2738,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </div>
               </div>
 
-              <div style={{ width: "90px", height: "128px", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", textAlign: "center" }}>
+              <div style={{ width: "90px", height: "116px", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", textAlign: "center" }}>
                 <div style={{ padding: "5px", backgroundColor: "white", border: "1px solid #94a3b8", display: "inline-block" }}>
                   <img
                     crossOrigin="anonymous"
