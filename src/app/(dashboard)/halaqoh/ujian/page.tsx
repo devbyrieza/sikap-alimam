@@ -55,6 +55,26 @@ function NumericScoreSelector({ label, value, onChange }: { label: string; value
           );
         })}
       </div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginTop: 14, paddingTop: 12, borderTop: "1px solid #f1f5f9" }}>
+        <span style={{ fontSize: 11, fontWeight: 800, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.05em" }}>Atau isi nilai bebas (0–100)</span>
+        <input
+          type="number"
+          min={0}
+          max={100}
+          step={1}
+          inputMode="numeric"
+          aria-label={`${label} manual`}
+          value={value}
+          onChange={(e) => {
+            const raw = e.target.value;
+            if (raw === "") { onChange(0); return; }
+            const n = Number(raw);
+            if (Number.isNaN(n)) return;
+            onChange(Math.max(0, Math.min(100, Math.round(n))));
+          }}
+          style={{ height: 40, width: 96, borderRadius: 10, border: "1.5px solid #cbd5e1", background: "white", textAlign: "center", fontWeight: 800, fontSize: 15, color: "#1e293b", outline: "none" }}
+        />
+      </div>
     </div>
   );
 }

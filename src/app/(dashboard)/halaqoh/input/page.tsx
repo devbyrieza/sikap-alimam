@@ -211,12 +211,13 @@ function SurahPicker({
   );
 }
 
-function ScoreSelector({ label, value, onChange, options, pill }: {
+function ScoreSelector({ label, value, onChange, options, pill, allowCustom }: {
   label: string;
   value: number;
   onChange: (v: number) => void;
   options: { value: number; label: string }[];
   pill?: boolean;
+  allowCustom?: boolean;
 }) {
   const predikat = getPredikat(value);
   return (
@@ -248,6 +249,30 @@ function ScoreSelector({ label, value, onChange, options, pill }: {
           );
         })}
       </div>
+      {allowCustom && (
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+          <label className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+            Atau isi nilai bebas (0–100)
+          </label>
+          <input
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            inputMode="numeric"
+            aria-label={`${label} manual`}
+            value={value}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw === "") { onChange(0); return; }
+              const n = Number(raw);
+              if (Number.isNaN(n)) return;
+              onChange(Math.max(0, Math.min(100, Math.round(n))));
+            }}
+            className="h-10 w-24 rounded-xl border border-slate-200 bg-white px-2 text-center text-sm font-extrabold text-slate-800 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -798,11 +823,11 @@ export default function HalaqohInputPage() {
                 <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
                   <ScoreSelector
                     label={jenis === "tahsin" ? "Nilai tajwid" : "Nilai bacaan"}
-                    value={nilaiBacaan} onChange={setNilaiBacaan} options={NILAI_OPTIONS}
+                    value={nilaiBacaan} onChange={setNilaiBacaan} options={NILAI_OPTIONS} allowCustom
                   />
                   <ScoreSelector
                     label={jenis === "tahsin" ? "Nilai makhraj" : "Nilai kelancaran"}
-                    value={nilaiKelancaran} onChange={setNilaiKelancaran} options={NILAI_OPTIONS}
+                    value={nilaiKelancaran} onChange={setNilaiKelancaran} options={NILAI_OPTIONS} allowCustom
                   />
                   <ScoreSelector label="Nilai sikap" value={nilaiSikap} onChange={setNilaiSikap} options={OPSI_SIKAP} pill />
                 </div>
