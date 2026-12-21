@@ -4,7 +4,7 @@ import { authorizeWaliOrStaffSantri } from "@/lib/waliAccess";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { computeHalaqohSummary } from "@/lib/halaqohSummary";
 import { getStandardMapelName } from "@/lib/mapel";
-import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 import { hitungKelengkapanPasDariRows, isKelasMA } from "@/lib/raporKesiapan";
 
 export const dynamic = "force-dynamic";
@@ -227,15 +227,14 @@ export async function GET(req: NextRequest) {
     }
 
     for (const existing of mapelScoreMap.values()) {
-      const ringkas = ringkasNilaiMapel(existing.raw, { ptsMurni: isGanjil });
+      const ringkas = ringkasNilaiMapel(existing.raw);
       existing.harian = ringkas.pts.harian ?? ringkas.pas.harian;
       existing.harianPas = ringkas.pas.harian;
       existing.kompetensiPas = ringkas.pas.kompetensi;
       existing.sikapPas = ringkas.pas.sikap;
       existing.pts = ringkas.pts.ujian;
       existing.pas = ringkas.pas.ujian;
-      existing.nilaiAkhir =
-        ringkas.raporAkhir !== null ? Math.round(ringkas.raporAkhir * 10) / 10 : null;
+      existing.nilaiAkhir = bulatkanNilaiRapor(ringkas.raporAkhir);
     }
     // Deduplikasi mapel dropdown jurnal
     const seenMapel = new Map<string, { id: string; nama: string }>();

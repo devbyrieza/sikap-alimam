@@ -13,12 +13,14 @@ import {
   Trash2,
   AlertCircle,
   AlertTriangle,
+  FileSpreadsheet,
 } from "lucide-react";
 
 import ModuleTabs from "@/components/ModuleTabs";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getLaporanNilaiAccess } from "@/lib/permissions";
-import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { getMapelKkm } from "@/lib/kkm";
 
 const T = {
   primary: "#550000",
@@ -81,9 +83,15 @@ const TAHUN_AJARAN_LIST = ["2026/2027", "2027/2028"];
 const fmt = (n: number | null | undefined) =>
   n === null || n === undefined || Number.isNaN(n) ? "-" : n.toFixed(1);
 
-const toneOf = (n: number | null | undefined) => {
-  if (n === null || n === undefined) return { color: "#94a3b8", bg: T.bgSoft };
-  return n >= 80
+const fmtRapor = (n: number | null | undefined) => {
+  const bulat = bulatkanNilaiRapor(n);
+  return bulat === null ? "-" : String(bulat);
+};
+
+const toneOf = (n: number | null | undefined, kkm: number) => {
+  const bulat = bulatkanNilaiRapor(n);
+  if (bulat === null) return { color: "#94a3b8", bg: T.bgSoft };
+  return bulat >= kkm
     ? { color: T.success, bg: T.successBg }
     : { color: T.danger, bg: T.dangerBg };
 };
@@ -386,7 +394,6 @@ export default function InputNilaiPage() {
     }));
   };
 
-  const ptsMurniSemester1 = semester.toLowerCase() === "ganjil" || semester === "1";
   const hitungRingkas = (data: FormNilai) =>
     ringkasNilaiMapel([
       { jenis: "harian_pts", nilai: data.harian_pts },
@@ -397,7 +404,7 @@ export default function InputNilaiPage() {
       { jenis: "kompetensi_pas", nilai: data.kompetensi_pas },
       { jenis: "sikap_pas", nilai: data.sikap_pas },
       { jenis: "pas", nilai: data.pas },
-    ], { ptsMurni: ptsMurniSemester1 });
+    ]);
 
   const handleDeleteMassal = async (santriId: string, santriName: string) => {
     const confirm = await Swal.fire({
@@ -510,6 +517,7 @@ export default function InputNilaiPage() {
   const selectedMapelNama = isSpecialClass
     ? namaMapelCustom
     : mapelList.find((m) => m.id === mapel_id)?.nama || "";
+  const kkmMapel = getMapelKkm(selectedMapelNama);
 
   const inputCellStyle = (disabled: boolean) => ({
     fontSize: 15,
@@ -525,8 +533,8 @@ export default function InputNilaiPage() {
     outline: "none",
   });
 
-  const autoCellStyle = (n: number | null | undefined) => {
-    const tone = toneOf(n);
+  const autoCellStyle = (n: number | null | undefined, kkm: number) => {
+    const tone = toneOf(n, kkm);
     return {
       display: "inline-block",
       padding: "6px 10px",
@@ -659,14 +667,15 @@ export default function InputNilaiPage() {
         )}
       </div>
 
-      {canAccessLaporan && (
-        <ModuleTabs
-          tabs={[
-            { label: "Input Nilai", href: "/nilai", exact: true, icon: <BookOpen size={16} /> },
-            { label: "Laporan Nilai", href: "/nilai/rekap", exact: true, icon: <BarChart3 size={16} /> },
-          ]}
-        />
-      )}
+      <ModuleTabs
+        tabs={[
+          { label: "Input Nilai", href: "/nilai", exact: true, icon: <BookOpen size={16} /> },
+          ...(canAccessLaporan
+            ? [{ label: "Laporan Nilai", href: "/nilai/rekap", exact: true, icon: <BarChart3 size={16} /> }]
+            : []),
+          { label: "Leger Mapel", href: "/nilai/leger", exact: true, icon: <FileSpreadsheet size={16} /> },
+        ]}
+      />
 
       {/* ── STEP 1: Pilih Parameter ─────────────────────────────────── */}
       {step === 1 && (
@@ -899,7 +908,7 @@ export default function InputNilaiPage() {
             <br />
             Rapor PAS = 30% Nilai Harian + 20% Nilai Kompetensi + 10% Nilai Sikap + 40% Nilai PAS.
             <br />
-            <b style={{ color: T.primary }}>Nilai Rapor Akhir = 40% Rapor Bayangan PTS + 60% Rapor PAS.</b><br /><span style={{ color: T.primary, fontWeight: 700 }}>Khusus Al-Imam Semester Ganjil: Rapor Bayangan PTS dihitung dari Nilai PTS murni saja (tahap percobaan sistem).</span>
+            <b style={{ color: T.primary }}>Nilai Rapor Akhir = 40% Rapor Bayangan PTS + 60% Rapor PAS.</b>
           </div>
 
           {(!kelas_id || (isSpecialClass ? !namaMapelCustom : !mapel_id)) && (
@@ -1050,7 +1059,7 @@ export default function InputNilaiPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
             <div style={{ background: "white", border: `1px solid ${T.border}`, borderRadius: 14, padding: "10px 14px" }}>
               <div style={{ fontWeight: 800, color: T.primary, marginBottom: 2 }}>KIRI · PTS (Rapor Bayangan)</div>
-              <div style={{ color: "#64748b" }}>{ptsMurniSemester1 ? "Khusus Semester Ganjil: Rapor Bayangan = Nilai PTS murni saja" : "NH 30% · NK 20% · NS 10% · PTS 40% → R.Bygn"}</div>
+              <div style={{ color: "#64748b" }}>NH 30% · NK 20% · NS 10% · PTS 40% → R.Bygn</div>
             </div>
             <div style={{ background: "white", border: `1px solid ${T.border}`, borderRadius: 14, padding: "10px 14px" }}>
               <div style={{ fontWeight: 800, color: T.primary, marginBottom: 2 }}>KANAN · PAS (Rapor PAS)</div>
@@ -1092,9 +1101,9 @@ export default function InputNilaiPage() {
                           NIS: {(s.nama_lengkap ? getOfficialNis(s.nama_lengkap) : null) || s.nis || "—"}
                         </div>
                       </div>
-                      <div style={autoCellStyle(r.raporAkhir)}>
+                      <div style={autoCellStyle(r.raporAkhir, kkmMapel)}>
                         <div style={{ fontSize: 9, letterSpacing: "0.05em", opacity: 0.8 }}>RAPOR</div>
-                        <div style={{ fontSize: 17 }}>{fmt(r.raporAkhir)}</div>
+                        <div style={{ fontSize: 17 }}>{fmtRapor(r.raporAkhir)}</div>
                       </div>
                     </div>
 
@@ -1139,7 +1148,7 @@ export default function InputNilaiPage() {
                         ))}
                         <div className="flex items-center justify-between mt-1">
                           <span className="text-[11px] font-bold text-stone-600">R.Bygn</span>
-                          <span style={autoCellStyle(r.raporBayanganPts)}>{fmt(r.raporBayanganPts)}</span>
+                              <span style={autoCellStyle(r.raporBayanganPts, kkmMapel)}>{fmtRapor(r.raporBayanganPts)}</span>
                         </div>
                       </div>
 
@@ -1183,7 +1192,7 @@ export default function InputNilaiPage() {
                         ))}
                         <div className="flex items-center justify-between mt-1">
                           <span className="text-[11px] font-bold text-stone-600">Rapor PAS</span>
-                          <span style={autoCellStyle(r.raporPas)}>{fmt(r.raporPas)}</span>
+                              <span style={autoCellStyle(r.raporPas, kkmMapel)}>{fmtRapor(r.raporPas)}</span>
                         </div>
                       </div>
                     </div>
@@ -1457,7 +1466,7 @@ export default function InputNilaiPage() {
                                 borderRight: `1px solid ${T.border}`,
                               }}
                             >
-                              <span style={autoCellStyle(r.raporBayanganPts)}>{fmt(r.raporBayanganPts)}</span>
+                          <span style={autoCellStyle(r.raporBayanganPts, kkmMapel)}>{fmtRapor(r.raporBayanganPts)}</span>
                             </td>
                             {inputFieldsPas.map(([field, label]) => (
                               <td
@@ -1484,10 +1493,10 @@ export default function InputNilaiPage() {
                                 borderRight: `1px solid ${T.border}`,
                               }}
                             >
-                              <span style={autoCellStyle(r.raporPas)}>{fmt(r.raporPas)}</span>
+                          <span style={autoCellStyle(r.raporPas, kkmMapel)}>{fmtRapor(r.raporPas)}</span>
                             </td>
                             <td style={{ padding: "10px 8px", textAlign: "center", borderBottom: "1px solid #f5ede1" }}>
-                              <span style={autoCellStyle(r.raporAkhir)}>{fmt(r.raporAkhir)}</span>
+                              <span style={autoCellStyle(r.raporAkhir, kkmMapel)}>{fmtRapor(r.raporAkhir)}</span>
                             </td>
                             {isAdminSuper && (
                               <td

@@ -65,6 +65,14 @@ export function bulatkanNilai(nilai: number | null, digit = 1): number | null {
   return Math.round(nilai * factor) / factor;
 }
 
+/** Pembulatan nilai rapor akhir/bayangan ke bilangan bulat (koma 5 ke atas dibulatkan ke atas). */
+export function bulatkanNilaiRapor(nilai: number | null | undefined): number | null {
+  if (nilai === null || nilai === undefined) return null;
+  const num = Number(nilai);
+  if (!Number.isFinite(num)) return null;
+  return Math.round(num + 1e-9);
+}
+
 export type BarisNilai = {
   jenis: string;
   nilai: number | string | null | undefined;
@@ -101,12 +109,7 @@ const komponenKosong = (): KomponenPeriode => ({
  * Ringkas seluruh baris nilai untuk satu santri pada satu mapel.
  * Mendukung format baru (harian_pts, harian_pas, dst.) dan data lama tanpa akhiran.
  */
-export interface OpsiRingkasNilai {
-  /** Jika true, Rapor Bayangan PTS hanya diambil dari nilai PTS murni (khusus Semester Ganjil Al-Imam). */
-  ptsMurni?: boolean;
-}
-
-export function ringkasNilaiMapel(rows: BarisNilai[], opsi: OpsiRingkasNilai = {}): RingkasanNilaiMapel {
+export function ringkasNilaiMapel(rows: BarisNilai[]): RingkasanNilaiMapel {
   const normalized = (rows || [])
     .map((r) => ({
       jenis: String(r.jenis || "").toLowerCase().trim(),
@@ -128,7 +131,7 @@ export function ringkasNilaiMapel(rows: BarisNilai[], opsi: OpsiRingkasNilai = {
     rapor: null,
   };
   pts.ada = [pts.harian, pts.kompetensi, pts.sikap, pts.ujian].some((v) => v !== null);
-  pts.rapor = pts.ada ? (opsi.ptsMurni ? pts.ujian : hitungNilaiRaporBayanganPTS(pts)) : null;
+  pts.rapor = pts.ada ? hitungNilaiRaporBayanganPTS(pts) : null;
 
   const pas: KomponenPeriode = {
     harian: get("harian_pas"),

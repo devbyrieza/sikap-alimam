@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { Search, Filter, Download, BookOpen, Users, TrendingUp, Trophy, Inbox, Settings, ShieldAlert, Loader2, ArrowLeft } from "lucide-react";
 import { getLaporanNilaiAccess, LaporanNilaiAccess } from "@/lib/permissions";
+import { getMapelKkm } from "@/lib/kkm";
 
 interface NilaiRow {
   id: string;
@@ -17,12 +18,14 @@ interface NilaiRow {
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-primary focus:bg-white";
 
-const nilaiTone = (n: number) =>
-  n >= 90
+const nilaiTone = (n: number, mapelNama: string) => {
+  const kkm = getMapelKkm(mapelNama);
+  return n >= 90
     ? "bg-emerald-100 text-emerald-700"
-    : n >= 80
+    : n >= kkm
     ? "bg-amber-100 text-amber-700"
     : "bg-rose-100 text-rose-700";
+};
 
 export default function FilterNilaiPage() {
   const [authLoading, setAuthLoading] = useState(true);
@@ -370,7 +373,7 @@ export default function FilterNilaiPage() {
                       </td>
                       <td className="whitespace-nowrap px-5 py-4 font-semibold text-slate-700">{item?.mapel?.nama}</td>
                       <td className="whitespace-nowrap px-5 py-4 text-center">
-                        <span className={`inline-block min-w-[3.25rem] rounded-lg px-3 py-1 text-base font-extrabold ${nilaiTone(item.nilai)}`}>
+                        <span className={`inline-block min-w-[3.25rem] rounded-lg px-3 py-1 text-base font-extrabold ${nilaiTone(item.nilai, item.mapel.nama)}`}>
                           {item.nilai}
                         </span>
                       </td>

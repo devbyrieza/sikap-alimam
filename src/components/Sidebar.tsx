@@ -95,6 +95,12 @@ const NAV: NavItem[] = [
     restricted: true,
   },
   {
+    href: "/nilai/leger",
+    label: "Leger Nilai Mapel",
+    icon: FileSpreadsheet,
+    roles: ["guru", "wali_kelas", "kepala_kurikulum", "kadiv_kurikulum", "kepala_sekolah", "admin_super", "mudir"],
+  },
+  {
     href: "/akademik/pantau-nilai",
     label: "Pantau Nilai",
     icon: BarChart3,

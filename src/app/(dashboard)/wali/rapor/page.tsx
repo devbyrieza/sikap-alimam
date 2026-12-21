@@ -40,7 +40,8 @@ import RaporOfficialSheet from "@/components/RaporOfficialSheet";
 import ModalKonfirmasiSPP from "@/components/ModalKonfirmasiSPP";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { calculateHalaman, formatMateriUjianTahfidz } from "@/lib/quran-madinah";
-import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { getMapelKkm } from "@/lib/kkm";
 
 /* ═══════════════════════════ Konfigurasi ═══════════════════════════ */
 
@@ -180,15 +181,6 @@ function toWaNumber(raw?: string): string {
   return digits;
 }
 
-function isSyariahOrBahasa(name: string): boolean {
-  const low = name.toLowerCase();
-  const umum = [
-    "matematika", "mtk", "ipa", "ips", "indonesia", "inggris", "pjok", "penjas",
-    "seni", "pkn", "informatika", "prakarya", "kewirausahaan", "entrepreneurship",
-  ];
-  return !umum.some((u) => low.includes(u));
-}
-
 function getKategoriMapel(nama: string): Kategori {
   const low = nama.toLowerCase();
   const syariah = ["akidah", "hadis", "fikih", "ushul fikih", "sirah", "tahsin", "tahfidz", "adab", "akhlak", "tauhid", "tafsir", "tajwid", "mahfudzot"];
@@ -198,7 +190,7 @@ function getKategoriMapel(nama: string): Kategori {
   return "umum";
 }
 
-const getKkm = (nama: string): number => (isSyariahOrBahasa(nama) ? 85 : 80);
+const getKkm = (nama: string): number => getMapelKkm(nama);
 
 /** Urutan pengecekan dipertahankan: "ujian_harian" tetap dianggap harian, bukan ujian. */
 function classifyJenis(jenis: string): "harian" | "kompetensi" | "sikap" | "ujian" | null {
@@ -219,8 +211,9 @@ function getPredikat(n: number | null): string {
   return "D (Perlu Bimbingan)";
 }
 
-function predikatColor(n: number | null): string {
+function predikatColor(n: number | null, kkm = 80): string {
   if (n === null) return "text-slate-400";
+  if (n < kkm) return "text-red-600";
   if (n >= 90) return "text-emerald-700";
   if (n >= 80) return "text-blue-700";
   if (n >= 70) return "text-amber-700";
@@ -228,7 +221,7 @@ function predikatColor(n: number | null): string {
 }
 
 /** Nilai rapor akhir = 40% Rapor Bayangan PTS + 60% Rapor PAS. */
-function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiItem[] {
+function groupAkademik(rows: any[]): NilaiItem[] {
   const map = new Map<string, { base: any; raw: any[] }>();
 
   rows.forEach((n) => {
@@ -240,9 +233,8 @@ function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiIte
 
   return Array.from(map.values())
     .map(({ base, raw }): NilaiItem => {
-      const ringkas = ringkasNilaiMapel(raw.map((r) => ({ jenis: r.jenis, nilai: r.nilai })), opsi);
-      const nilaiAkhirNum =
-        ringkas.raporAkhir !== null ? Math.round(ringkas.raporAkhir * 10) / 10 : null;
+      const ringkas = ringkasNilaiMapel(raw.map((r) => ({ jenis: r.jenis, nilai: r.nilai })));
+      const nilaiAkhirNum = bulatkanNilaiRapor(ringkas.raporAkhir);
       return {
         mapel_id: base.mapel_id,
         mapel_nama: base.mapel_nama,
@@ -251,7 +243,7 @@ function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiIte
         labelUjian: ringkas.pas.ada ? "Nilai PAS" : "Nilai PTS",
         kategori: getKategoriMapel(base.mapel_nama),
         kkm: getKkm(base.mapel_nama),
-        nilaiAkhir: nilaiAkhirNum !== null ? nilaiAkhirNum.toFixed(1) : null,
+        nilaiAkhir: nilaiAkhirNum !== null ? String(nilaiAkhirNum) : null,
         nilaiAkhirNum,
         predikat: getPredikat(nilaiAkhirNum),
       };
@@ -1294,7 +1286,7 @@ function TabNilai({
                   <div className="shrink-0 text-right">
                     <span className="text-[10px] font-bold uppercase text-slate-400">Nilai Akhir</span>
                     <p className="mt-0.5 text-2xl font-black leading-none text-slate-900">{item.nilaiAkhir || "-"}</p>
-                    <span className={`text-[11px] font-bold ${predikatColor(n)}`}>{item.predikat}</span>
+                    <span className={`text-[11px] font-bold ${predikatColor(n, item.kkm)}`}>{item.predikat}</span>
                   </div>
                 </div>
 
@@ -2105,7 +2097,7 @@ export default function RaporWaliPage() {
   };
 
   /* ── Turunan data ── */
-  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? [], { ptsMurni: SEMESTER === "Ganjil" }), [data]);
+  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? []), [data]);
 
   const mapelListNames = useMemo<string[]>(() => {
     const names = new Set<string>();

@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
-import { ArrowRight, FileText, Loader2, ArrowLeft, BookOpen, BarChart3, ShieldAlert, Lock, UserCheck, Printer } from "lucide-react";
+import { ArrowRight, FileText, Loader2, ArrowLeft, BookOpen, BarChart3, ShieldAlert, Lock, UserCheck, Printer, FileSpreadsheet } from "lucide-react";
 import ModuleTabs from "@/components/ModuleTabs";
 import { getStandardMapelName } from "@/lib/mapel";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getLaporanNilaiAccess, LaporanNilaiAccess } from "@/lib/permissions";
 import { getJenjangFromKelas } from "@/lib/kelas";
-import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { getMapelKkm } from "@/lib/kkm";
 
 interface Kelas {
   id: string;
@@ -180,13 +181,13 @@ export default function RekapNilaiPage() {
       )
     );
     if (vals.length === 0) return null;
-    return ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: semester.toLowerCase() === "ganjil" || semester === "1" });
+    return ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })));
   };
 
   const getAvg = (santri_id: string, mapelOrId: MapelItem | string): number | null => {
     const r = getRingkasMapel(santri_id, mapelOrId);
     if (!r || r.raporAkhir === null) return null;
-    return Math.round(r.raporAkhir);
+    return bulatkanNilaiRapor(r.raporAkhir);
   };
 
   // Nilai murni (presisi desimal tanpa pembulatan) untuk keperluan tie-breaker
@@ -438,6 +439,7 @@ export default function RekapNilaiPage() {
         tabs={[
           { label: "Input Nilai", href: "/nilai", exact: true, icon: <BookOpen size={16} /> },
           { label: "Laporan Nilai", href: "/nilai/rekap", exact: true, icon: <BarChart3 size={16} /> },
+          { label: "Leger Mapel", href: "/nilai/leger", exact: true, icon: <FileSpreadsheet size={16} /> },
         ]}
       />
 
@@ -546,7 +548,7 @@ export default function RekapNilaiPage() {
                     Rekap Nilai · {kelasList.find((k) => k.id === kelas_id)?.nama} · Semester {semester} · {tahun_ajaran}
                   </div>
                   <p style={{ fontSize: "12px", color: "#64748b", margin: 0 }}>
-                    Nilai ditampilkan sebagai nilai akhir. <span style={{ color: "#b91c1c", fontWeight: "bold" }}>Merah</span> = nilai &lt;75
+                    Nilai ditampilkan sebagai nilai akhir. <span style={{ color: "#b91c1c", fontWeight: "bold" }}>Merah</span> = nilai di bawah KKM (Diniyah 85, Umum 80)
                   </p>
                 </div>
               </div>
@@ -594,7 +596,7 @@ export default function RekapNilaiPage() {
                             <td style={{ color: "#64748b", fontSize: "12px", borderBottom: "1px solid #f5ede1", padding: "14px 16px" }}>{(santri.nama_lengkap ? getOfficialNis(santri.nama_lengkap) : null) || santri.nis || "—"}</td>
                             {displayMapelList.map((m) => {
                               const avg = getAvg(santri.id, m);
-                              const isBawah = avg !== null && avg < 75;
+                              const isBawah = avg !== null && avg < getMapelKkm(m.nama);
                               return (
                                 <td key={m.id} style={{ textAlign: "center", borderBottom: "1px solid #f5ede1", padding: "14px 16px" }}>
                                   {avg !== null ? (

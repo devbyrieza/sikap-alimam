@@ -21,7 +21,8 @@ import {
   UserCheck,
   Filter,
 } from "lucide-react";
-import { ringkasNilaiMapel, type RingkasanNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel, type RingkasanNilaiMapel } from "@/lib/nilaiAkhir";
+import { getMapelKkm } from "@/lib/kkm";
 
 const T = {
   primary: "#7f0b23",
@@ -111,9 +112,15 @@ const TAHUN_AJARAN_LIST = ["2026/2027", "2027/2028"];
 const fmt = (n: number | null | undefined) =>
   n === null || n === undefined || Number.isNaN(n) ? "-" : n.toFixed(1);
 
-const toneByScore = (n: number | null | undefined) => {
-  if (n === null || n === undefined) return { color: "#94a3b8", bg: T.bgSoft };
-  return n >= 80
+const fmtRapor = (n: number | null | undefined) => {
+  const bulat = bulatkanNilaiRapor(n);
+  return bulat === null ? "-" : String(bulat);
+};
+
+const toneByScore = (n: number | null | undefined, kkm = 80) => {
+  const bulat = bulatkanNilaiRapor(n);
+  if (bulat === null) return { color: "#94a3b8", bg: T.bgSoft };
+  return bulat >= kkm
     ? { color: "#15803d", bg: "#dcfce7" }
     : { color: "#b91c1c", bg: "#fee2e2" };
 };
@@ -148,14 +155,20 @@ const StatusBadge = ({
   );
 };
 
-const AutoValue = ({ value }: { value: number | null | undefined }) => {
-  const tone = toneByScore(value);
+const AutoValue = ({
+  value,
+  kkm = 80,
+}: {
+  value: number | null | undefined;
+  kkm?: number;
+}) => {
+  const tone = toneByScore(value, kkm);
   return (
     <span
       className="inline-block min-w-[52px] rounded-lg px-2 py-1 text-[13px] font-black text-center"
       style={{ background: tone.bg, color: tone.color, border: `1px solid ${T.border}` }}
     >
-      {fmt(value)}
+      {fmtRapor(value)}
     </span>
   );
 };
@@ -176,11 +189,9 @@ export default function WaliKelasHubPage() {
     setLoading(true);
     setError(null);
     try {
-      const semesterGanjil = semester.toLowerCase() === "ganjil" || semester === "1";
       const qs = new URLSearchParams({
         semester,
         tahun_ajaran: tahunAjaran,
-        pts_murni: semesterGanjil ? "1" : "0",
         ...(kelasId ? { kelas_id: kelasId } : {}),
       });
       const res = await fetch(`/api/wali-kelas/hub?${qs.toString()}`, { cache: "no-store" });
@@ -203,7 +214,6 @@ export default function WaliKelasHubPage() {
     loadData();
   }, [loadData]);
 
-  const isGanjilSemester = semester.toLowerCase() === "ganjil" || semester === "1";
   const santriList = data?.santriList || [];
   const mapelList = data?.mapelList || [];
   const nilaiRaw = data?.nilaiRaw || [];
@@ -224,11 +234,11 @@ export default function WaliKelasHubPage() {
       const byMapel = grouped.get(s.id) || {};
       for (const m of mapelList) {
         const rows = byMapel[m.std] || [];
-        cache.set(`${s.id}__${m.std}`, ringkasNilaiMapel(rows, { ptsMurni: isGanjilSemester }));
+        cache.set(`${s.id}__${m.std}`, ringkasNilaiMapel(rows));
       }
     }
     return cache;
-  }, [nilaiRaw, santriList, mapelList, isGanjilSemester]);
+  }, [nilaiRaw, santriList, mapelList]);
 
   const getRingkasan = useCallback(
     (santri: string, std: string): RingkasanNilaiMapel | undefined =>
@@ -389,17 +399,17 @@ export default function WaliKelasHubPage() {
                       <td className={cell}>{fmt(r?.pts.sikap)}</td>
                       <td className={cell}>{fmt(r?.pts.ujian)}</td>
                       <td className={cell} style={{ borderRight: `1px solid ${T.border}` }}>
-                        <AutoValue value={r?.raporBayanganPts} />
+                        <AutoValue value={r?.raporBayanganPts} kkm={getMapelKkm(m.nama)} />
                       </td>
                       <td className={cell}>{fmt(r?.pas.harian)}</td>
                       <td className={cell}>{fmt(r?.pas.kompetensi)}</td>
                       <td className={cell}>{fmt(r?.pas.sikap)}</td>
                       <td className={cell}>{fmt(r?.pas.ujian)}</td>
                       <td className={cell} style={{ borderRight: `1px solid ${T.border}` }}>
-                        <AutoValue value={r?.raporPas} />
+                        <AutoValue value={r?.raporPas} kkm={getMapelKkm(m.nama)} />
                       </td>
                       <td className={cell}>
-                        <AutoValue value={r?.raporAkhir} />
+                        <AutoValue value={r?.raporAkhir} kkm={getMapelKkm(m.nama)} />
                       </td>
                     </tr>
                   );
@@ -496,17 +506,17 @@ export default function WaliKelasHubPage() {
                     <td className={cell}>{fmt(r?.pts.sikap)}</td>
                     <td className={cell}>{fmt(r?.pts.ujian)}</td>
                     <td className={cell} style={{ borderRight: `1px solid ${T.border}` }}>
-                      <AutoValue value={r?.raporBayanganPts} />
+                      <AutoValue value={r?.raporBayanganPts} kkm={getMapelKkm(selectedMapel.nama)} />
                     </td>
                     <td className={cell}>{fmt(r?.pas.harian)}</td>
                     <td className={cell}>{fmt(r?.pas.kompetensi)}</td>
                     <td className={cell}>{fmt(r?.pas.sikap)}</td>
                     <td className={cell}>{fmt(r?.pas.ujian)}</td>
                     <td className={cell} style={{ borderRight: `1px solid ${T.border}` }}>
-                      <AutoValue value={r?.raporPas} />
+                      <AutoValue value={r?.raporPas} kkm={getMapelKkm(selectedMapel.nama)} />
                     </td>
                     <td className={cell}>
-                      <AutoValue value={r?.raporAkhir} />
+                      <AutoValue value={r?.raporAkhir} kkm={getMapelKkm(selectedMapel.nama)} />
                     </td>
                   </tr>
                 );
@@ -946,7 +956,7 @@ export default function WaliKelasHubPage() {
           <div className="text-[11px] text-slate-500 flex flex-wrap gap-x-4 gap-y-1 px-1">
             <span><b>Rapor Bayangan PTS</b> = 30% NH (Harian) + 20% NK (Kompetensi) + 10% NS (Sikap) + 40% PTS</span>
             <span><b>Rapor PAS</b> = 30% NH (Harian) + 20% NK (Kompetensi) + 10% NS (Sikap) + 40% PAS</span>
-            <span><b>Rapor Akhir</b> = 40% Rapor Bayangan PTS + 60% Rapor PAS</span><span className="font-bold" style={{ color: T.primary }}>Khusus Al-Imam Semester Ganjil: Rapor Bayangan PTS = Nilai PTS murni.</span>
+            <span><b>Rapor Akhir</b> = 40% Rapor Bayangan PTS + 60% Rapor PAS</span>
           </div>
         </>
       )}

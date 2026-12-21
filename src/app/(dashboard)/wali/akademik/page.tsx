@@ -31,7 +31,8 @@ import Swal from "sweetalert2";
 import JurnalDetailModal from "@/components/JurnalDetailModal";
 import WaliAccessLocked from "@/components/WaliAccessLocked";
 import { getOfficialNis } from "@/lib/officialSantri";
-import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { getMapelKkm } from "@/lib/kkm";
 
 /* ═══════════════════════════ Konfigurasi ═══════════════════════════ */
 const TAHUN_AJARAN = "2026/2027";
@@ -60,15 +61,6 @@ const btnBase = `inline-flex min-h-[44px] items-center justify-center gap-2 roun
 const btnPrimary = `${btnBase} bg-[#550000] text-white shadow-sm hover:bg-[#7a0000] active:scale-[0.98]`;
 const surface = "rounded-3xl border border-slate-200/80 bg-white shadow-sm hover:shadow-md transition-shadow";
 
-function isSyariahOrBahasa(name: string): boolean {
-  const low = name.toLowerCase();
-  const umum = [
-    "matematika", "mtk", "ipa", "ips", "indonesia", "inggris", "pjok", "penjas",
-    "seni", "pkn", "informatika", "prakarya", "kewirausahaan", "entrepreneurship",
-  ];
-  return !umum.some((u) => low.includes(u));
-}
-
 function getKategoriMapel(nama: string): Kategori {
   const low = nama.toLowerCase();
   const syariah = ["akidah", "hadis", "fikih", "ushul fikih", "sirah", "tahsin", "tahfidz", "adab", "akhlak", "tauhid", "tafsir", "tajwid", "mahfudzot"];
@@ -78,7 +70,7 @@ function getKategoriMapel(nama: string): Kategori {
   return "umum";
 }
 
-const getKkm = (nama: string): number => (isSyariahOrBahasa(nama) ? 85 : 80);
+const getKkm = (nama: string): number => getMapelKkm(nama);
 
 function classifyJenis(jenis: string): "harian" | "kompetensi" | "sikap" | "ujian" | null {
   if (jenis.includes("harian") || jenis === "tugas" || jenis === "uh") return "harian";
@@ -98,15 +90,16 @@ function getPredikat(n: number | null): string {
   return "D (Perlu Bimbingan)";
 }
 
-function predikatColor(n: number | null): string {
+function predikatColor(n: number | null, kkm = 80): string {
   if (n === null) return "text-slate-400";
+  if (n < kkm) return "text-red-600";
   if (n >= 90) return "text-emerald-700";
   if (n >= 80) return "text-blue-700";
   if (n >= 70) return "text-amber-700";
   return "text-red-600";
 }
 
-function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiItem[] {
+function groupAkademik(rows: any[]): NilaiItem[] {
   const map = new Map<string, { base: any; raw: any[] }>();
 
   rows.forEach((n) => {
@@ -118,9 +111,8 @@ function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiIte
 
   return Array.from(map.values())
     .map(({ base, raw }): NilaiItem => {
-      const ringkas = ringkasNilaiMapel(raw.map((r) => ({ jenis: r.jenis, nilai: r.nilai })), opsi);
-      const nilaiAkhirNum =
-        ringkas.raporAkhir !== null ? Math.round(ringkas.raporAkhir * 10) / 10 : null;
+      const ringkas = ringkasNilaiMapel(raw.map((r) => ({ jenis: r.jenis, nilai: r.nilai })));
+      const nilaiAkhirNum = bulatkanNilaiRapor(ringkas.raporAkhir);
       return {
         mapel_id: base.mapel_id,
         mapel_nama: base.mapel_nama,
@@ -129,7 +121,7 @@ function groupAkademik(rows: any[], opsi: { ptsMurni?: boolean } = {}): NilaiIte
         labelUjian: ringkas.pas.ada ? "Nilai PAS" : "Nilai PTS",
         kategori: getKategoriMapel(base.mapel_nama),
         kkm: getKkm(base.mapel_nama),
-        nilaiAkhir: nilaiAkhirNum !== null ? nilaiAkhirNum.toFixed(1) : null,
+        nilaiAkhir: nilaiAkhirNum !== null ? String(nilaiAkhirNum) : null,
         nilaiAkhirNum,
         predikat: getPredikat(nilaiAkhirNum),
       };
@@ -525,7 +517,7 @@ export default function WaliAkademikPage() {
   };
 
   /* ── Turunan Data ── */
-  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? [], { ptsMurni: SEMESTER === "Ganjil" }), [data]);
+  const akademikGrouped = useMemo(() => groupAkademik(data?.detail?.akademik ?? []), [data]);
 
   const mapelListNames = useMemo<string[]>(() => {
     const names = new Set<string>();
@@ -795,7 +787,7 @@ export default function WaliAkademikPage() {
                         <div className="shrink-0 text-right">
                           <span className="text-[10px] font-bold uppercase text-slate-400">Nilai Akhir</span>
                           <p className="mt-0.5 text-2xl font-black leading-none text-slate-900">{item.nilaiAkhir || "-"}</p>
-                          <span className={`text-[11px] font-bold ${predikatColor(n)}`}>{item.predikat}</span>
+                          <span className={`text-[11px] font-bold ${predikatColor(n, item.kkm)}`}>{item.predikat}</span>
                         </div>
                       </div>
 

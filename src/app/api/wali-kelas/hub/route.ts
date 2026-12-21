@@ -36,12 +36,11 @@ function hitungStatusPeriode(
   std: string,
   mapelIds: string[],
   periode: "pts" | "pas",
-  ptsMurni: boolean = false,
 ) {
   const mapelSet = new Set(mapelIds);
   const jenisSet = new Set(periode === "pts" ? JENIS_PTS : JENIS_PAS);
   const komponenOf = periode === "pts" ? komponenPts : komponenPas;
-  const wajib = periode === "pts" && ptsMurni ? ["ujian"] : ["harian", "kompetensi", "sikap", "ujian"];
+  const wajib = ["harian", "kompetensi", "sikap", "ujian"];
 
   const perSantri = new Map<string, Set<string>>();
   for (const n of nilai) {
@@ -87,7 +86,6 @@ export async function GET(req: NextRequest) {
     const kelasIdParam = searchParams.get("kelas_id");
     const semester = searchParams.get("semester") || "Ganjil";
     const tahunAjaran = searchParams.get("tahun_ajaran") || "2026/2027";
-    const ptsMurni = searchParams.get("pts_murni") === "1";
 
     const scope = await getWaliKelasScope(session);
     const kelasList = scope.kelasList.map((k) => ({
@@ -275,7 +273,7 @@ export async function GET(req: NextRequest) {
     const grupList = Array.from(grupMap.values()).sort((a, b) => a.nama.localeCompare(b.nama, "id"));
 
     const guruStatus = grupList.map((g) => {
-      const pts = hitungStatusPeriode(santriIds, santriNama, nilaiMini, g.std, g.mapelIds, "pts", ptsMurni);
+      const pts = hitungStatusPeriode(santriIds, santriNama, nilaiMini, g.std, g.mapelIds, "pts");
       const pas = hitungStatusPeriode(santriIds, santriNama, nilaiMini, g.std, g.mapelIds, "pas");
       return {
         mapel: g.std,

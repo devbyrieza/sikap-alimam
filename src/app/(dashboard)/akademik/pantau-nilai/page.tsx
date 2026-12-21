@@ -5,7 +5,8 @@ import { ArrowLeft, BookOpen, Search, Loader2, User, Filter, AlertCircle, BarCha
 import Link from "next/link";
 import Swal from "sweetalert2";
 import { getLaporanNilaiAccess, LaporanNilaiAccess } from "@/lib/permissions";
-import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { getMapelKkm } from "@/lib/kkm";
 
 interface Kelas { id: string; nama: string; }
 interface Mapel { id: string; nama: string; }
@@ -129,9 +130,8 @@ export default function PantauNilaiPage() {
   // --- CALCULATION HELPERS ---
   const getNilaiAkhir = (vals: NilaiEntry[]) => {
     if (!vals || vals.length === 0) return null;
-    const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: semester.toLowerCase() === "ganjil" || semester === "1" });
-    if (ringkas.raporAkhir === null) return null;
-    return Math.round(ringkas.raporAkhir * 10) / 10;
+    const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })));
+    return bulatkanNilaiRapor(ringkas.raporAkhir);
   };
   const filteredSantriList = santriList.filter(s => 
     searchSantri === "" || 
@@ -382,19 +382,20 @@ export default function PantauNilaiPage() {
                               {mapelList.map(m => {
                                  const vals = nilaiData.filter(n => n.mapel.id === m.id);
                                  const na = getNilaiAkhir(vals);
+                                 const kkm = getMapelKkm(m.nama);
                                  return (
                                    <tr key={m.id} className="hover:bg-slate-50 transition-colors">
                                       <td className="px-6 py-4 font-bold text-slate-800">{m.nama}</td>
                                       <td className="px-6 py-4 text-center">
                                          {na !== null ? (
-                                           <span className={`inline-flex items-center justify-center min-w-[3rem] px-2 py-1 rounded-lg font-black ${na >= 80 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                                           <span className={`inline-flex items-center justify-center min-w-[3rem] px-2 py-1 rounded-lg font-black ${na >= kkm ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                                              {na}
                                            </span>
                                          ) : <span className="text-slate-400">-</span>}
                                       </td>
                                       <td className="px-6 py-4">
                                         {na !== null ? (
-                                          na >= 80 ? <span className="text-emerald-600 font-bold text-xs">Tuntas</span> : <span className="text-red-600 font-bold text-xs">Belum Tuntas</span>
+                                          na >= kkm ? <span className="text-emerald-600 font-bold text-xs">Tuntas</span> : <span className="text-red-600 font-bold text-xs">Belum Tuntas</span>
                                         ) : <span className="text-slate-400">-</span>}
                                       </td>
                                    </tr>
@@ -436,19 +437,20 @@ export default function PantauNilaiPage() {
                               {santriList.map(s => {
                                  const vals = nilaiData.filter(n => n.santri.id === s.id);
                                  const na = getNilaiAkhir(vals);
+                                 const kkm = getMapelKkm(mapelList.find(m => m.id === mapelId)?.nama || "");
                                  return (
                                    <tr key={s.id} className="hover:bg-slate-50 transition-colors">
                                       <td className="px-6 py-4 font-bold text-slate-800">{s.nama_lengkap}</td>
                                       <td className="px-6 py-4 text-center">
                                          {na !== null ? (
-                                           <span className={`inline-flex items-center justify-center min-w-[3rem] px-2 py-1 rounded-lg font-black ${na >= 80 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                                           <span className={`inline-flex items-center justify-center min-w-[3rem] px-2 py-1 rounded-lg font-black ${na >= kkm ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
                                              {na}
                                            </span>
                                          ) : <span className="text-slate-400">-</span>}
                                       </td>
                                       <td className="px-6 py-4">
                                         {na !== null ? (
-                                          na >= 80 ? <span className="text-emerald-600 font-bold text-xs">Tuntas</span> : <span className="text-red-600 font-bold text-xs">Belum Tuntas</span>
+                                          na >= kkm ? <span className="text-emerald-600 font-bold text-xs">Tuntas</span> : <span className="text-red-600 font-bold text-xs">Belum Tuntas</span>
                                         ) : <span className="text-slate-400">-</span>}
                                       </td>
                                    </tr>

@@ -4,7 +4,7 @@ import { getStandardMapelName } from "@/lib/mapel";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { getSession } from "@/lib/auth";
 import { cekStatusSpp } from "@/lib/keuangan";
-import { ringkasNilaiMapel } from "@/lib/nilaiAkhir";
+import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 import { getAllowedKelasIds, isWaliKelasOnlySession } from "@/lib/waliKelasScope";
 import { cekKelengkapanPasSantri } from "@/lib/raporKesiapan";
 import { PENGASUHAN_ASPEK, parseCatatanMusyrifMap } from "@/lib/pengasuhanRules";
@@ -321,7 +321,7 @@ export async function GET(req: NextRequest) {
       const vals = (rowsBySantri.get(sId) ?? []).filter((n) => n.std === std);
       if (vals.length === 0) return null;
 
-      const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: isGanjil });
+      const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })));
       if (effectiveMode === "pts") {
         if (ringkas.raporBayanganPts !== null) return ringkas.raporBayanganPts;
         const ujianPts = vals.find((v) => ["pts", "ujian"].includes(String(v.jenis || "").toLowerCase()));
@@ -335,7 +335,7 @@ export async function GET(req: NextRequest) {
     };
     const getStudentScore = (sId: string, std: string): number | null => {
       const raw = getRawStudentScore(sId, std);
-      return raw === null ? null : Math.round(raw);
+      return bulatkanNilaiRapor(raw);
     };
 
     // Daftar mapel standar di kelas ini

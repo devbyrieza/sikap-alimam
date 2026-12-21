@@ -232,7 +232,7 @@ export async function GET(req: NextRequest) {
       const vals = (rowsBySantri.get(sId) ?? []).filter((n) => n.std === std);
       if (vals.length === 0) return null;
 
-      const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })), { ptsMurni: isGanjil });
+      const ringkas = ringkasNilaiMapel(vals.map((v) => ({ jenis: v.jenis, nilai: v.nilai })));
       if (ringkas.raporAkhir !== null) return ringkas.raporAkhir;
       const ujian = vals.find((v) => v.jenis === "ujian");
       if (ujian) return Number(ujian.nilai) || 0;
