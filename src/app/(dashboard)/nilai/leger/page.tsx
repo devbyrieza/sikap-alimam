@@ -181,6 +181,7 @@ export default function LegerNilaiMapelPage() {
   const [loadingSantri, setLoadingSantri] = useState(false);
   const [loadingNilai, setLoadingNilai] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -495,100 +496,72 @@ export default function LegerNilaiMapelPage() {
   }, [rows, kkm]);
 
   const handleDownload = async () => {
-    if (!selectedMapel || !selectedKelas) return;
-    const XLSX = await import("xlsx");
-    const title = `LEGER NILAI ${selectedMapel.nama.toUpperCase()} - KELAS ${selectedKelas.nama.toUpperCase()}`;
-    const info = `Semester ${semester} · Tahun Ajaran ${tahunAjaran} · KKM ${kkm} (${
-      kkm === 85 ? "Diniyah" : "Umum"
-    })`;
-    const header = [
-      "Peringkat",
-      "NIS",
-      "Nama Santri",
-      "NH PTS",
-      "NK PTS",
-      "NS PTS",
-      "PTS",
-      "Rapor Bayangan",
-      "NH PAS",
-      "NK PAS",
-      "NS PAS",
-      "PAS",
-      "Rapor PAS",
-      "Rapor Akhir",
-      "KKM",
-      "Status",
-    ];
-    const dataRows = rows.map((r) => [
-      r.rank ?? "-",
-      r.nis,
-      r.nama,
-      r.pts?.harian ?? "",
-      r.pts?.kompetensi ?? "",
-      r.pts?.sikap ?? "",
-      r.pts?.ujian ?? "",
-      r.raporBayangan ?? "",
-      r.pas?.harian ?? "",
-      r.pas?.kompetensi ?? "",
-      r.pas?.sikap ?? "",
-      r.pas?.ujian ?? "",
-      r.raporPas ?? "",
-      r.raporAkhir ?? "",
-      kkm,
-      TIER_STYLE[tierOf(r.raporAkhir, kkm)].label,
-    ]);
-    const ws = XLSX.utils.aoa_to_sheet([[title], [info], [], header, ...dataRows]);
-    ws["!cols"] = [
-      { wch: 10 },
-      { wch: 14 },
-      { wch: 28 },
-      { wch: 9 },
-      { wch: 9 },
-      { wch: 9 },
-      { wch: 9 },
-      { wch: 14 },
-      { wch: 9 },
-      { wch: 9 },
-      { wch: 9 },
-      { wch: 9 },
-      { wch: 11 },
-      { wch: 12 },
-      { wch: 7 },
-      { wch: 16 },
-    ];
-
-    const summaryRows = [
-      ["RINGKASAN LEGER NILAI"],
-      ["Mapel", selectedMapel.nama],
-      ["Kelas", selectedKelas.nama],
-      ["Semester", semester],
-      ["Tahun Ajaran", tahunAjaran],
-      ["KKM", kkm],
-      [],
-      ["Total Santri", summary.total],
-      ["Sudah Ada Nilai", summary.sudahNilai],
-      ["Di Atas KKM", summary.atas],
-      ["Pas KKM", summary.pas],
-      ["Di Bawah KKM", summary.bawah],
-      ["PAS di Bawah KKM", summary.pasBawah],
-      ["Belum Ada Nilai", summary.kosong],
-      ["Rata-rata", summary.avg !== null ? Number(summary.avg.toFixed(1)) : ""],
-      ["Nilai Tertinggi", summary.highest ?? ""],
-      ["Nilai Terendah", summary.lowest ?? ""],
-    ];
-    const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-    wsSummary["!cols"] = [{ wch: 22 }, { wch: 26 }];
-
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Leger Nilai");
-    XLSX.utils.book_append_sheet(wb, wsSummary, "Ringkasan");
-    const safe = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_");
-    XLSX.writeFile(
-      wb,
-      `Leger_Nilai_${safe(selectedMapel.nama)}_${safe(selectedKelas.nama)}_${safe(semester)}_${safe(
+    if (!selectedMapel || !selectedKelas || downloading) return;
+    setDownloading(true);
+    setError(null);
+    try {
+      const payload = {
+        mapel: selectedMapel.nama,
+        kelas: selectedKelas.nama,
+        semester,
         tahunAjaran,
-      )}.xlsx`,
-    );
+        kkm,
+        rows: rows.map((r) => ({
+          rank: r.rank,
+          nis: r.nis,
+          nama: r.nama,
+          pts: r.pts
+            ? {
+                harian: r.pts.harian,
+                kompetensi: r.pts.kompetensi,
+                sikap: r.pts.sikap,
+                ujian: r.pts.ujian,
+              }
+            : null,
+          raporBayangan: r.raporBayangan,
+          pas: r.pas
+            ? {
+                harian: r.pas.harian,
+                kompetensi: r.pas.kompetensi,
+                sikap: r.pas.sikap,
+                ujian: r.pas.ujian,
+              }
+            : null,
+          raporPas: r.raporPas,
+          raporAkhir: r.raporAkhir,
+        })),
+      };
+      const res = await fetch("/api/nilai/leger/excel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(json?.error || "Gagal membuat file Excel.");
+      }
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("spreadsheetml")) {
+        throw new Error("Sesi login berakhir. Muat ulang halaman lalu coba lagi.");
+      }
+      const blob = await res.blob();
+      const safe = (s: string) => s.replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "_");
+      const filename = `Leger_Nilai_${safe(selectedMapel.nama)}_${safe(selectedKelas.nama)}_${safe(
+        semester,
+      )}_${safe(tahunAjaran)}.xlsx`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Gagal mengunduh file Excel.");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const loadingData = loadingSantri || loadingNilai;
@@ -963,7 +936,7 @@ export default function LegerNilaiMapelPage() {
                   <button
                     type="button"
                     onClick={handleDownload}
-                    disabled={rows.length === 0 || loadingData}
+                    disabled={rows.length === 0 || loadingData || downloading}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -972,15 +945,23 @@ export default function LegerNilaiMapelPage() {
                       borderRadius: 10,
                       border: "none",
                       background:
-                        rows.length === 0 || loadingData ? "#cbd5e1" : "var(--primary)",
+                        rows.length === 0 || loadingData || downloading
+                          ? "#cbd5e1"
+                          : "var(--primary)",
                       color: "white",
                       fontSize: 12,
                       fontWeight: 800,
-                      cursor: rows.length === 0 || loadingData ? "not-allowed" : "pointer",
+                      cursor:
+                        rows.length === 0 || loadingData || downloading ? "not-allowed" : "pointer",
                       boxShadow: "0 3px 10px rgba(0,0,0,0.12)",
                     }}
                   >
-                    <Download size={15} /> Unduh Excel (.xlsx)
+                    {downloading ? (
+                      <Loader2 size={15} className="animate-spin" />
+                    ) : (
+                      <Download size={15} />
+                    )}{" "}
+                    {downloading ? "Menyiapkan Excel..." : "Unduh Excel (.xlsx)"}
                   </button>
                 </div>
               </div>

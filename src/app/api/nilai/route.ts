@@ -103,39 +103,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Data tidak lengkap' }, { status: 400 });
   }
 
-  const upsertOrDelete = async (santriId: string, jenis: string, value: unknown) => {
-    if (value === undefined) return 0;
-    if (value !== null && value !== '') {
-      const numValue = Number(value);
-      if (!Number.isFinite(numValue)) return 0;
-      const existing = await prisma.nilaiSantri.findFirst({
-        where: {
-          santri_id: santriId,
-          mapel_id: finalMapelId,
-          kelas_id,
-          semester,
-          jenis,
-          tahun_ajaran },
-        select: { id: true } });
-
-      if (existing) {
-        await prisma.nilaiSantri.update({
-          where: { id: existing.id },
-          data: { nilai: numValue } });
-      } else {
-        await prisma.nilaiSantri.create({
-          data: {
-            santri_id: santriId,
-            mapel_id: finalMapelId,
-            kelas_id,
-            semester,
-            jenis,
-            tahun_ajaran,
-            nilai: numValue } });
-      }
-      return 1;
-    }
-    // Hapus record jika user mengosongkan form
+  const upsertNilai = async (santriId: string, jenis: string, value: unknown) => {
+    if (value === undefined || value === null || value === '') return 0;
+    const numValue = Number(value);
+    if (!Number.isFinite(numValue)) return 0;
     const existing = await prisma.nilaiSantri.findFirst({
       where: {
         santri_id: santriId,
@@ -143,13 +114,25 @@ export async function POST(req: NextRequest) {
         kelas_id,
         semester,
         jenis,
-        tahun_ajaran }
-    });
+        tahun_ajaran },
+      select: { id: true } });
+
     if (existing) {
-      await prisma.nilaiSantri.delete({ where: { id: existing.id } });
-      return 1;
+      await prisma.nilaiSantri.update({
+        where: { id: existing.id },
+        data: { nilai: numValue } });
+    } else {
+      await prisma.nilaiSantri.create({
+        data: {
+          santri_id: santriId,
+          mapel_id: finalMapelId,
+          kelas_id,
+          semester,
+          jenis,
+          tahun_ajaran,
+          nilai: numValue } });
     }
-    return 0;
+    return 1;
   };
 
   let count = 0;
@@ -164,13 +147,13 @@ export async function POST(req: NextRequest) {
 
     if (pakaiFormatBaru) {
       for (const jenis of JENIS_KEYS) {
-        count += await upsertOrDelete(item.santri_id, jenis, nilaiItem[jenis]);
+        count += await upsertNilai(item.santri_id, jenis, nilaiItem[jenis]);
       }
     } else if (legacyPeriode) {
       const periode = String(legacyPeriode).toLowerCase(); // pts | pas
       for (const uiKey of LEGACY_UI_KEYS) {
         const jenis = uiKey === 'ujian' ? periode : `${uiKey}_${periode}`;
-        count += await upsertOrDelete(item.santri_id, jenis, nilaiItem[uiKey]);
+        count += await upsertNilai(item.santri_id, jenis, nilaiItem[uiKey]);
       }
     }
   }

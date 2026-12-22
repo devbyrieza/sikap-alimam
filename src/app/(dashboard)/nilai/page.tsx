@@ -343,7 +343,12 @@ export default function InputNilaiPage() {
           pas: db["pas"] ?? db["ujian_akhir"] ?? "",
         };
         const draft = draftData[s.id] || {};
-        map[s.id] = { ...fromDb, ...draft };
+        const merged: FormNilai = { ...fromDb };
+        for (const key of Object.keys(draft) as Array<keyof FormNilai>) {
+          const val = draft[key];
+          if (val !== undefined && val !== null && val !== "") merged[key] = String(val);
+        }
+        map[s.id] = merged;
       });
       setInputData(map);
     } catch (err: unknown) {
