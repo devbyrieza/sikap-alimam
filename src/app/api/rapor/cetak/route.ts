@@ -10,6 +10,7 @@ import { cekKelengkapanPasSantri } from "@/lib/raporKesiapan";
 import { PENGASUHAN_ASPEK, parseCatatanMusyrifMap } from "@/lib/pengasuhanRules";
 import { normalizeKesehatanPenilaian } from "@/lib/kesehatanPenilaian";
 import { getBiodataSiswaRapor } from "@/lib/biodataSiswaRapor";
+import { mergeUjianTahfidzSegments } from "@/lib/ujianTahfidzRapor";
 
 export const dynamic = "force-dynamic";
 
@@ -591,14 +592,16 @@ export async function GET(req: NextRequest) {
     const jenisUjianRapor = effectiveMode === "pas" ? "ujian_target" : "ujian_pra_target";
     const raw_ujian_tahfidz = await prisma.ujianTahfidz.findMany({
       where: { santri_id: targetSantriId, jenis_ujian: jenisUjianRapor },
-      orderBy: { tanggal: "desc" },
-      take: 20,
+      orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
+      take: 100,
     });
+
+    const ujianTahfidzMerged = mergeUjianTahfidzSegments(raw_ujian_tahfidz);
 
     // Unik berdasarkan jenis_ujian + juz + surah, maksimal 5
     const seenUjian = new Set<string>();
     const ujian_tahfidz: typeof raw_ujian_tahfidz = [];
-    for (const u of raw_ujian_tahfidz) {
+    for (const u of ujianTahfidzMerged) {
       const key = `${u.jenis_ujian}_${u.juz || "nojuz"}_${u.surah_nama || "nosurah"}`;
       if (!seenUjian.has(key)) {
         seenUjian.add(key);

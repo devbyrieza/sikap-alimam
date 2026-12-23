@@ -429,40 +429,65 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     return String(surahNameOrNum);
   };
 
+  const getLatinSurahName = (surahNameOrNum?: string | number | null): string => {
+    if (surahNameOrNum === null || surahNameOrNum === undefined) return "";
+    const raw = String(surahNameOrNum).trim().replace(/^surah\s+/i, "");
+    if (!raw) return "";
+    const found = surahData.find(
+      (s) =>
+        String(s.nomor) === raw ||
+        s.nama_latin.toLowerCase() === raw.toLowerCase()
+    );
+    return found?.nama_latin || raw;
+  };
+
+  const isMultiSurahUjian = (u: any): boolean => {
+    const awal = getLatinSurahName(u.surah_nama || u.surah_nomor).toLowerCase();
+    const akhir = getLatinSurahName(u.surah_selesai_nama || u.surah_selesai_nomor).toLowerCase();
+    return Boolean(awal && akhir && awal !== akhir);
+  };
+
   const formatExamIndo = (u: any) => {
     const jenis = u.jenis_ujian ? u.jenis_ujian.replace(/_/g, " ").toUpperCase() : (isRaporAkhir ? "UJIAN TARGET" : "UJIAN PRA TARGET");
-    
+
+    const isMultiSurah = isMultiSurahUjian(u);
+    const surahAwal = getLatinSurahName(u.surah_nama || u.surah_nomor);
+    const surahAkhir = getLatinSurahName(u.surah_selesai_nama || u.surah_selesai_nomor);
+
     let rawDari = u.ayat_dari !== null && u.ayat_dari !== undefined ? Number(u.ayat_dari) : null;
     let rawKe = u.ayat_ke !== null && u.ayat_ke !== undefined ? Number(u.ayat_ke) : null;
 
-    // Normalisasi jika angka terbalik dari database
     let ayatDari = rawDari;
     let ayatKe = rawKe;
-    if (ayatDari !== null && ayatKe !== null && ayatDari > ayatKe) {
+    if (!isMultiSurah && ayatDari !== null && ayatKe !== null && ayatDari > ayatKe) {
       const temp = ayatDari;
       ayatDari = ayatKe;
       ayatKe = temp;
     }
 
-    const isYusuf = Boolean(u.surah_nama?.toLowerCase().includes("yusuf"));
+    const isYusuf = Boolean(u.surah_nama?.toLowerCase().includes("yusuf")) && !isMultiSurah;
     const isAnomalousRange = !ayatDari || !ayatKe || (ayatDari === 11 && ayatKe === 13) || (rawDari === 13 && rawKe === 11);
 
-    // Koreksi otomatis jika data ujian Surah Yusuf tersimpan terbalik (13 - 11) atau kosong
     if (isYusuf && isAnomalousRange) {
       ayatDari = 1;
       ayatKe = 52;
     }
 
     let materi = "";
-    if (u.surah_nama) {
-      const cleanSurah = u.surah_nama.replace(/^Surah\s+/i, "");
-      materi = `Surah ${cleanSurah}`;
-      if (ayatDari && ayatKe) {
-        materi += `: Ayat ${ayatDari} - ${ayatKe}`;
-      } else if (ayatDari) {
-        materi += `: Ayat ${ayatDari}`;
-      } else if (ayatKe) {
-        materi += `: Ayat 1 - ${ayatKe}`;
+    if (u.surah_nama || u.surah_nomor) {
+      if (isMultiSurah) {
+        const awalAyat = ayatDari ?? 1;
+        materi = `Surah ${surahAwal}: Ayat ${awalAyat} s.d. Surah ${surahAkhir}${ayatKe !== null ? `: Ayat ${ayatKe}` : ""}`;
+      } else {
+        const cleanSurah = u.surah_nama ? u.surah_nama.replace(/^Surah\s+/i, "") : surahAwal;
+        materi = `Surah ${cleanSurah}`;
+        if (ayatDari && ayatKe) {
+          materi += `: Ayat ${ayatDari} - ${ayatKe}`;
+        } else if (ayatDari) {
+          materi += `: Ayat ${ayatDari}`;
+        } else if (ayatKe) {
+          materi += `: Ayat 1 - ${ayatKe}`;
+        }
       }
     } else if (u.juz) {
       materi = `Juz ${u.juz}`;
@@ -471,22 +496,25 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       }
     }
 
-    // Hitung Jumlah Halaman secara presisi
     let rawHal = u.jumlah_halaman !== null && u.jumlah_halaman !== undefined ? Number(u.jumlah_halaman) : null;
     let halValue = rawHal;
 
     if (isYusuf && (isAnomalousRange || (ayatDari === 1 && ayatKe === 52) || (rawHal !== null && rawHal < 2))) {
-      halValue = 6.6; // Surah Yusuf ayat 1 - 52 (Juz 12) = 6.6 Halaman standar mushaf Madinah
+      halValue = 6.6;
     } else if ((!halValue || halValue < 0.5) && ayatDari && ayatKe) {
       let sNomor = Number(u.surah_nomor) || 0;
-      if (!sNomor && u.surah_nama) {
-        const found = searchSurah(u.surah_nama);
-        if (found && found.length > 0) {
-          sNomor = found[0].nomor;
-        }
+      if (!sNomor && surahAwal) {
+        const found = searchSurah(surahAwal);
+        if (found && found.length > 0) sNomor = found[0].nomor;
       }
+      let eNomor = Number(u.surah_selesai_nomor) || 0;
+      if (!eNomor && isMultiSurah && surahAkhir) {
+        const found = searchSurah(surahAkhir);
+        if (found && found.length > 0) eNomor = found[0].nomor;
+      }
+      if (!eNomor) eNomor = sNomor;
       if (sNomor > 0) {
-        halValue = calculateHalaman(sNomor, ayatDari, ayatKe);
+        halValue = calculateHalaman(sNomor, ayatDari, ayatKe, eNomor > 0 ? eNomor : undefined);
       }
     }
 
@@ -510,18 +538,22 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       jenisArab = "اختبار الإتقان";
     }
 
+    const isMultiSurah = isMultiSurahUjian(u);
+    const surahAwal = getLatinSurahName(u.surah_nama || u.surah_nomor);
+    const surahAkhir = getLatinSurahName(u.surah_selesai_nama || u.surah_selesai_nomor);
+
     let rawDari = u.ayat_dari !== null && u.ayat_dari !== undefined ? Number(u.ayat_dari) : null;
     let rawKe = u.ayat_ke !== null && u.ayat_ke !== undefined ? Number(u.ayat_ke) : null;
 
     let ayatDari = rawDari;
     let ayatKe = rawKe;
-    if (ayatDari !== null && ayatKe !== null && ayatDari > ayatKe) {
+    if (!isMultiSurah && ayatDari !== null && ayatKe !== null && ayatDari > ayatKe) {
       const temp = ayatDari;
       ayatDari = ayatKe;
       ayatKe = temp;
     }
 
-    const isYusuf = Boolean(u.surah_nama?.toLowerCase().includes("yusuf"));
+    const isYusuf = Boolean(u.surah_nama?.toLowerCase().includes("yusuf")) && !isMultiSurah;
     const isAnomalousRange = !ayatDari || !ayatKe || (ayatDari === 11 && ayatKe === 13) || (rawDari === 13 && rawKe === 11);
 
     if (isYusuf && isAnomalousRange) {
@@ -530,15 +562,22 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     }
 
     let materiArab = "";
-    if (u.surah_nama) {
-      const arabSurah = getArabicSurahName(u.surah_nama);
-      materiArab = `سورة ${arabSurah}`;
-      if (ayatDari && ayatKe) {
-        materiArab += `: الآيات ${toArabicNum(ayatDari)} - ${toArabicNum(ayatKe)}`;
-      } else if (ayatDari) {
-        materiArab += `: الآية ${toArabicNum(ayatDari)}`;
-      } else if (ayatKe) {
-        materiArab += `: الآيات ١ - ${toArabicNum(ayatKe)}`;
+    if (u.surah_nama || u.surah_nomor) {
+      if (isMultiSurah) {
+        const arabAwal = getArabicSurahName(u.surah_nama || u.surah_nomor);
+        const arabAkhir = getArabicSurahName(u.surah_selesai_nama || u.surah_selesai_nomor);
+        const awalAyat = ayatDari ?? 1;
+        materiArab = `سورة ${arabAwal}: الآية ${toArabicNum(awalAyat)} إلى سورة ${arabAkhir}${ayatKe !== null ? `: الآية ${toArabicNum(ayatKe)}` : ""}`;
+      } else {
+        const arabSurah = getArabicSurahName(u.surah_nama || u.surah_nomor);
+        materiArab = `سورة ${arabSurah}`;
+        if (ayatDari && ayatKe) {
+          materiArab += `: الآيات ${toArabicNum(ayatDari)} - ${toArabicNum(ayatKe)}`;
+        } else if (ayatDari) {
+          materiArab += `: الآية ${toArabicNum(ayatDari)}`;
+        } else if (ayatKe) {
+          materiArab += `: الآيات ١ - ${toArabicNum(ayatKe)}`;
+        }
       }
     } else if (u.juz) {
       materiArab = `الجزء ${toArabicNum(u.juz)}`;
@@ -547,7 +586,6 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       }
     }
 
-    // Hitung Jumlah Halaman versi Bahasa Arab
     let rawHal = u.jumlah_halaman !== null && u.jumlah_halaman !== undefined ? Number(u.jumlah_halaman) : null;
     let halValue = rawHal;
 
@@ -555,14 +593,18 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       halValue = 6.6;
     } else if ((!halValue || halValue < 0.5) && ayatDari && ayatKe) {
       let sNomor = Number(u.surah_nomor) || 0;
-      if (!sNomor && u.surah_nama) {
-        const found = searchSurah(u.surah_nama);
-        if (found && found.length > 0) {
-          sNomor = found[0].nomor;
-        }
+      if (!sNomor && surahAwal) {
+        const found = searchSurah(surahAwal);
+        if (found && found.length > 0) sNomor = found[0].nomor;
       }
+      let eNomor = Number(u.surah_selesai_nomor) || 0;
+      if (!eNomor && isMultiSurah && surahAkhir) {
+        const found = searchSurah(surahAkhir);
+        if (found && found.length > 0) eNomor = found[0].nomor;
+      }
+      if (!eNomor) eNomor = sNomor;
       if (sNomor > 0) {
-        halValue = calculateHalaman(sNomor, ayatDari, ayatKe);
+        halValue = calculateHalaman(sNomor, ayatDari, ayatKe, eNomor > 0 ? eNomor : undefined);
       }
     }
 

@@ -136,7 +136,12 @@ export async function POST(request: Request) {
 
     let final_ayat_dari = ayat_dari ? Number(ayat_dari) : null;
     let final_ayat_ke = ayat_ke ? Number(ayat_ke) : null;
-    if (final_ayat_dari !== null && final_ayat_ke !== null && final_ayat_dari > final_ayat_ke) {
+    const isMultiSurah =
+      (surah_selesai_nomor && surah_nomor && Number(surah_selesai_nomor) !== Number(surah_nomor)) ||
+      (surah_selesai_nama &&
+        surah_nama &&
+        String(surah_selesai_nama).trim().toLowerCase() !== String(surah_nama).trim().toLowerCase());
+    if (!isMultiSurah && final_ayat_dari !== null && final_ayat_ke !== null && final_ayat_dari > final_ayat_ke) {
       const temp = final_ayat_dari;
       final_ayat_dari = final_ayat_ke;
       final_ayat_ke = temp;

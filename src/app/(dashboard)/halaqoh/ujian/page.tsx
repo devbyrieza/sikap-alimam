@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   ArrowLeft, Search, CalendarDays, Award, CheckCircle2, AlertCircle,
-  Save, Star, ShieldCheck, Clock, ChevronDown, Target, BookOpen, FileText, Check, AlertTriangle, Trash2 } from "lucide-react";
+  Save, Star, ShieldCheck, Clock, ChevronDown, Target, BookOpen, FileText, Check, AlertTriangle, Trash2, Pencil } from "lucide-react";
 import Link from "next/link";
 import { calculateHalaman, detectJuzFromUjian } from "@/lib/quran-madinah";
 
@@ -320,13 +320,28 @@ export default function UjianTahfidzPage() {
   useEffect(() => {
     if (!selectedSurah) return;
     const d = Math.max(1, ayatDari || 1);
-    const k = Math.max(d, ayatKe || d);
+    const bedaSurah = Boolean(selectedSurahAkhir && selectedSurahAkhir.nomor !== selectedSurah.nomor);
+    const k = bedaSurah ? Math.max(1, ayatKe || 1) : Math.max(d, ayatKe || d);
     const akhirNomor = selectedSurahAkhir ? selectedSurahAkhir.nomor : undefined;
     const calc = calculateHalaman(selectedSurah.nomor, d, k, akhirNomor);
     if (calc > 0) setJumlahHalaman(calc);
   }, [selectedSurah, selectedSurahAkhir, ayatDari, ayatKe]);
 
+  useEffect(() => {
+    if (!selectedSurah) return;
+    const d = Math.max(1, ayatDari || 1);
+    const end = selectedSurahAkhir || selectedSurah;
+    const beda = end.nomor !== selectedSurah.nomor;
+    if (d > selectedSurah.total_ayat) setAyatDari(selectedSurah.total_ayat);
+    const maxEnd = beda ? end.total_ayat : selectedSurah.total_ayat;
+    if ((ayatKe || 1) > maxEnd) setAyatKe(maxEnd);
+    if (!beda && (ayatKe || 1) < d) setAyatKe(d);
+  }, [selectedSurah, selectedSurahAkhir]);
+
   const selectedSantri = allSantri.find(s => s.id === selectedSantriId);
+  const surahTerakhir = selectedSurahAkhir || selectedSurah;
+  const bedaSurah = Boolean(selectedSurah && surahTerakhir && surahTerakhir.nomor !== selectedSurah.nomor);
+  const maxAyatKe = bedaSurah && surahTerakhir ? surahTerakhir.total_ayat : selectedSurah?.total_ayat || 0;
   const filteredSantri = allSantri.filter(s =>
     searchQuery === "" ||
     s.nama_lengkap.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -396,8 +411,9 @@ export default function UjianTahfidzPage() {
       const selectedSantriData = allSantri.find(s => s.id === selectedSantriId);
       const pengampuId = selectedSantriData?.pengampu_id;
 
-      const finalAyatDari = Math.min(ayatDari || 1, ayatKe || 1);
-      const finalAyatKe = Math.max(ayatDari || 1, ayatKe || 1);
+      const bedaSurahSimpan = Boolean(selectedSurah && selectedSurahAkhir && selectedSurahAkhir.nomor !== selectedSurah.nomor);
+      const finalAyatDari = ayatDari || 1;
+      const finalAyatKe = bedaSurahSimpan ? (ayatKe || 1) : Math.max(finalAyatDari, ayatKe || finalAyatDari);
 
       const body = {
         santri_id: selectedSantriId,
@@ -461,7 +477,13 @@ export default function UjianTahfidzPage() {
 
     if (row.surah_nomor) {
       const sFound = surahList.find(s => s.nomor === row.surah_nomor);
-      if (sFound) setSelectedSurah(sFound);
+      if (sFound) {
+        setSelectedSurah(sFound);
+        const endFound = row.surah_selesai_nomor
+          ? surahList.find(s => s.nomor === row.surah_selesai_nomor)
+          : null;
+        setSelectedSurahAkhir(endFound || sFound);
+      }
     }
     if (row.ayat_dari) setAyatDari(row.ayat_dari);
     if (row.ayat_ke) setAyatKe(row.ayat_ke);
@@ -715,7 +737,93 @@ export default function UjianTahfidzPage() {
 
             {/* Ayat Dari & Sampai */}
             {selectedSurah && jenisUjian !== "ujian_itqon" && (
-              <div style={{ background: "#f8fafc", borderRadius: 16, padding: 18, border: "1.5px solid #e2e8f0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 14 }}>
+              bedaSurah && surahTerakhir ? (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 260px), 1fr))", gap: 14 }}>
+                  <div style={{ background: "#f8fafc", borderRadius: 16, padding: 18, border: "1.5px solid #e2e8f0" }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#550000", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
+                      Surah Pertama · {selectedSurah.nomor}. {selectedSurah.nama_latin}
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 110px), 1fr))", gap: 10 }}>
+                      <div>
+                        <label style={labelStyle}>Dari Ayat</label>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <button type="button" onClick={() => setAyatDari(prev => Math.max(1, (prev || 1) - 1))} style={{ width: 38, height: 38, borderRadius: 10, border: "1.5px solid #e2e8f0", background: "white", color: "#550000", fontWeight: 900, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>-</button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={ayatDari === 0 ? "" : ayatDari}
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (val === "") setAyatDari(0);
+                              else {
+                                const n = parseInt(val);
+                                if (!isNaN(n)) setAyatDari(n);
+                              }
+                            }}
+                            onBlur={() => {
+                              let d = ayatDari;
+                              if (!d || d < 1) d = 1;
+                              else if (d > selectedSurah.total_ayat) d = selectedSurah.total_ayat;
+                              setAyatDari(d);
+                            }}
+                            style={{ ...inputStyle, background: "white", textAlign: "center", fontWeight: 800, fontSize: 15 }}
+                            onFocus={e => (e.currentTarget.style.borderColor = "#550000")}
+                          />
+                          <button type="button" onClick={() => setAyatDari(prev => Math.min(selectedSurah.total_ayat, (prev || 0) + 1))} style={{ width: 38, height: 38, borderRadius: 10, border: "1.5px solid #e2e8f0", background: "white", color: "#550000", fontWeight: 900, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>+</button>
+                        </div>
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Sampai Ayat</label>
+                        <input type="text" readOnly value={selectedSurah.total_ayat} style={{ ...inputStyle, background: "#f1f5f9", textAlign: "center", fontWeight: 800, fontSize: 15, color: "#64748b" }} />
+                        <div style={{ fontSize: 10, color: "#64748b", marginTop: 4, fontWeight: 700 }}>Akhir surah</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div style={{ background: "#f8fafc", borderRadius: 16, padding: 18, border: "1.5px solid #e2e8f0" }}>
+                    <div style={{ fontSize: 12, fontWeight: 800, color: "#550000", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>
+                      Surah Terakhir · {surahTerakhir.nomor}. {surahTerakhir.nama_latin}
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 110px), 1fr))", gap: 10 }}>
+                      <div>
+                        <label style={labelStyle}>Dari Ayat</label>
+                        <input type="text" readOnly value={1} style={{ ...inputStyle, background: "#f1f5f9", textAlign: "center", fontWeight: 800, fontSize: 15, color: "#64748b" }} />
+                        <div style={{ fontSize: 10, color: "#64748b", marginTop: 4, fontWeight: 700 }}>Awal surah</div>
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Sampai Ayat (Maks: {surahTerakhir.total_ayat})</label>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <button type="button" onClick={() => setAyatKe(prev => Math.max(1, (prev || 1) - 1))} style={{ width: 38, height: 38, borderRadius: 10, border: "1.5px solid #e2e8f0", background: "white", color: "#550000", fontWeight: 900, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>-</button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={ayatKe === 0 ? "" : ayatKe}
+                            onChange={e => {
+                              const val = e.target.value;
+                              if (val === "") setAyatKe(0);
+                              else {
+                                const n = parseInt(val);
+                                if (!isNaN(n)) setAyatKe(n);
+                              }
+                            }}
+                            onBlur={() => {
+                              let k = ayatKe;
+                              if (!k || k < 1) k = 1;
+                              else if (k > surahTerakhir.total_ayat) k = surahTerakhir.total_ayat;
+                              setAyatKe(k);
+                            }}
+                            style={{ ...inputStyle, background: "white", textAlign: "center", fontWeight: 800, fontSize: 15 }}
+                            onFocus={e => (e.currentTarget.style.borderColor = "#550000")}
+                          />
+                          <button type="button" onClick={() => setAyatKe(prev => Math.min(surahTerakhir.total_ayat, (prev || 0) + 1))} style={{ width: 38, height: 38, borderRadius: 10, border: "1.5px solid #e2e8f0", background: "white", color: "#550000", fontWeight: 900, fontSize: 16, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>+</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+<div style={{ background: "#f8fafc", borderRadius: 16, padding: 18, border: "1.5px solid #e2e8f0", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 14 }}>
                 {/* Dari Ayat */}
                 <div>
                   <label style={labelStyle}>Dari Ayat</label>
@@ -793,6 +901,7 @@ export default function UjianTahfidzPage() {
                   </div>
                 </div>
               </div>
+              )
             )}
 
             {/* Score Selectors */}
@@ -1017,9 +1126,10 @@ export default function UjianTahfidzPage() {
                             style={{
                               background: "#fff5f5", border: "1px solid #fecaca", color: "#550000",
                               padding: "4px 12px", borderRadius: 8, fontWeight: 800, fontSize: 11,
-                              cursor: "pointer", transition: "all 0.15s" }}
+                              cursor: "pointer", transition: "all 0.15s",
+                              display: "inline-flex", alignItems: "center", gap: 4 }}
                           >
-                            �o?�,? Edit Ujian
+                            <Pencil size={12} /> Edit Ujian
                           </button>
                           <button
                             type="button"
