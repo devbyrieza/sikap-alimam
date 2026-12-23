@@ -587,8 +587,9 @@ export async function GET(req: NextRequest) {
       take: 10,
     });
 
+    const jenisUjianRapor = effectiveMode === "pas" ? "ujian_target" : "ujian_pra_target";
     const raw_ujian_tahfidz = await prisma.ujianTahfidz.findMany({
-      where: { santri_id: targetSantriId },
+      where: { santri_id: targetSantriId, jenis_ujian: jenisUjianRapor },
       orderBy: { tanggal: "desc" },
       take: 20,
     });

@@ -141,7 +141,7 @@ const NAV: NavItem[] = [
   },
   {
     href: "/pengasuhan",
-    label: "Rapor Pengasuhan",
+    label: "Rapor Kepengasuhan",
     icon: Building2,
     roles: [
       "musyrif", "pengasuh", "kepala_pengasuhan", "kadiv_pengasuhan", "kepala_asrama", "kadiv_asrama",

@@ -248,7 +248,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   };
 
   const formatExamIndo = (u: any) => {
-    const jenis = u.jenis_ujian ? u.jenis_ujian.replace(/_/g, " ").toUpperCase() : "UJIAN PRA TARGET";
+    const jenis = u.jenis_ujian ? u.jenis_ujian.replace(/_/g, " ").toUpperCase() : (isRaporAkhir ? "UJIAN TARGET" : "UJIAN PRA TARGET");
     
     let rawDari = u.ayat_dari !== null && u.ayat_dari !== undefined ? Number(u.ayat_dari) : null;
     let rawKe = u.ayat_ke !== null && u.ayat_ke !== undefined ? Number(u.ayat_ke) : null;
@@ -389,11 +389,12 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     return { jenisArab, materiArab, halTextArab, halValue };
   };
 
-  // Nilai Sikap dari Ujian Pra-Target untuk Kepribadian Santri
-  const praTargetUjian = (ujian_tahfidz || []).filter((u: any) => u.jenis_ujian === "ujian_pra_target");
+  // Ujian Halaqoh sesuai mode rapor: PTS = pra-target, PAS = target
+  const jenisUjianHalaqoh = isRaporAkhir ? "ujian_target" : "ujian_pra_target";
+  const ujianHalaqoh = (ujian_tahfidz || []).filter((u: any) => u.jenis_ujian === jenisUjianHalaqoh);
   let sikapGrade = "-";
-  if (praTargetUjian.length > 0) {
-    const avgNilaiSikap = praTargetUjian.reduce((acc: number, curr: any) => acc + (Number(curr.nilai_sikap) || 0), 0) / praTargetUjian.length;
+  if (ujianHalaqoh.length > 0) {
+    const avgNilaiSikap = ujianHalaqoh.reduce((acc: number, curr: any) => acc + (Number(curr.nilai_sikap) || 0), 0) / ujianHalaqoh.length;
     if (avgNilaiSikap >= 90) sikapGrade = "A";
     else if (avgNilaiSikap >= 80) sikapGrade = "B";
     else if (avgNilaiSikap >= 70) sikapGrade = "C";
@@ -551,10 +552,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
       offscreen.removeChild(clone2);
 
-      // Render Halaman 3 (Rapor Pengasuhan & Karakter Asrama)
+      // Render Halaman 3 (Rapor Kepengasuhan & Karakter Asrama)
       let canvas3 = null;
       if (page3El) {
-        setDownloadProgress("Memproses Halaman 3 (Pengasuhan & Asrama)...");
+        setDownloadProgress("Memproses Halaman 3 (Kepengasuhan & Asrama)...");
         const clone3 = prepareClone(page3El);
         offscreen.appendChild(clone3);
 
@@ -643,7 +644,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       <React.Fragment key={judul}>
         {/* Header Kategori Bilateral (50% Kiri Indonesia | 50% Kanan Arab) */}
         <tr style={{ backgroundColor: "#f1f5f9" }}>
-          <td colSpan={5} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: headPad, fontWeight: "bold", fontSize: "12.5px", fontFamily: "Arial, Helvetica, sans-serif", color: "#000000" }}>
+          <td colSpan={5} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: headPad, fontWeight: "bold", fontSize: "12.5px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", color: "#000000" }}>
             {judul}
           </td>
           <td colSpan={5} style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: headPad, fontWeight: "bold", fontSize: "15px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", color: "#000000" }} dir="rtl">
@@ -661,26 +662,26 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               style={{ backgroundColor: isEven ? "white" : "#fafafa" }}
             >
               {/* Kolom 1 (No): width 4.5% */}
-              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif" }}>{startIndex + index}</td>
+              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>{startIndex + index}</td>
               {/* Kolom 2 (Mata Pelajaran): width 21% */}
-              <td style={{ border: "1px solid #94a3b8", padding: namePad, fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif", fontWeight: "bold", whiteSpace: "normal", lineHeight: "1.2" }}>{m.nama}</td>
+              <td style={{ border: "1px solid #94a3b8", padding: namePad, fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontWeight: "bold", whiteSpace: "normal", lineHeight: "1.2" }}>{m.nama}</td>
               {/* Kolom 3 (KKM): width 7% */}
-              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif" }}>{kkmVal}</td>
+              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>{kkmVal}</td>
               {/* Kolom 4 (Nilai): width 7% */}
-              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif", fontWeight: "bold" }}>{m.nilai}</td>
+              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontWeight: "bold" }}>{m.nilai}</td>
               {/* Kolom 5 (Rata-Rata): width 10.5% dengan Garis Tengah Tebal 2.5px */}
-              <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif" }}>{m.rata_rata_kelas}</td>
+              <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>{m.rata_rata_kelas}</td>
               
               {/* Kolom 6 (المعدل التراكمي): width 10.5% (Mirror Kolom 5) */}
-              <td style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif" }} dir="rtl">{toArabicNum(m.rata_rata_kelas)}</td>
+              <td style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }} dir="rtl">{toArabicNum(m.rata_rata_kelas)}</td>
               {/* Kolom 7 (النتيجة): width 7% (Mirror Kolom 4) */}
-              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif", fontWeight: "bold" }} dir="rtl">{toArabicNum(m.nilai)}</td>
+              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontWeight: "bold" }} dir="rtl">{toArabicNum(m.nilai)}</td>
               {/* Kolom 8 (الدرجة الصغرى): width 7% (Mirror Kolom 3) */}
-              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif" }} dir="rtl">{toArabicNum(kkmVal)}</td>
+              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }} dir="rtl">{toArabicNum(kkmVal)}</td>
               {/* Kolom 9 (المواد الدراسية): width 21% (Mirror Kolom 2 - Traditional Arabic) */}
               <td style={{ border: "1px solid #94a3b8", padding: namePad, textAlign: "right", fontSize: "15px", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontWeight: "bold", whiteSpace: "normal", lineHeight: "1.2" }} dir="rtl">{m.nama_arab}</td>
               {/* Kolom 10 (رقم): width 4.5% (Mirror Kolom 1) */}
-              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "Arial, Helvetica, sans-serif" }} dir="rtl">{toArabicNum(startIndex + index)}</td>
+              <td style={{ border: "1px solid #94a3b8", padding: cellPad, textAlign: "center", fontSize: fontSize, fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }} dir="rtl">{toArabicNum(startIndex + index)}</td>
             </tr>
           );
         })}
@@ -754,7 +755,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           border-spacing: 0 !important;
           border: 1px solid #94a3b8 !important;
           border-radius: 0 !important;
-          font-family: Arial, Helvetica, sans-serif;
+          font-family: 'Plus Jakarta Sans', Arial, Helvetica, sans-serif;
           margin-bottom: 0px;
           box-sizing: border-box !important;
         }
@@ -845,7 +846,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
         [dir="rtl"],
         .arabic-text {
-          font-family: 'Noto Naskh Arabic', 'Amiri', Arial, serif !important;
+          font-family: 'Noto Naskh Arabic', 'Amiri', 'Plus Jakarta Sans', Arial, serif !important;
         }
 
         @media screen {
@@ -875,7 +876,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           }
           [dir="rtl"],
           .arabic-text { 
-            font-family: 'Noto Naskh Arabic', 'Amiri', Arial, serif !important; 
+            font-family: 'Noto Naskh Arabic', 'Amiri', 'Plus Jakarta Sans', Arial, serif !important; 
           }
           .no-print, .mobile-header, .app-sidebar, .sidebar-nav, .sidebar-scroll-menu, nav, header, aside, .btn, button {
             display: none !important;
@@ -1398,7 +1399,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               width: "794px",
               minHeight: `${paper.heightMm}mm`, 
               position: "relative", 
-              fontFamily: "Arial, Helvetica, sans-serif",
+              fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif",
               boxSizing: "border-box"
             }}
           >
@@ -1416,13 +1417,13 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div>
             {/* Kop Surat Resmi */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: '"Times New Roman", Times, serif' }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
-              <div style={{ flex: 1, textAlign: "center", fontFamily: '"Times New Roman", Times, serif' }}>
-                <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: '"Times New Roman", Times, serif' }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
-                <p style={{ margin: "1px 0 2px 0", fontSize: "10.5px", fontWeight: "bold", color: "#666", fontStyle: "italic", fontFamily: '"Times New Roman", Times, serif' }}>Managed by Al-Andalus International Islamic Boarding School</p>
-                <p style={{ margin: "1px 0 0 0", fontSize: "11px", fontWeight: "bold", color: "#333", fontFamily: '"Times New Roman", Times, serif' }}>Kaderisasi Ummat Hanif, Kontributif, dan Adaptif</p>
-                <p style={{ margin: "1px 0 0 0", fontSize: "8px", color: "#555", whiteSpace: "nowrap", letterSpacing: "-0.1px", fontFamily: '"Times New Roman", Times, serif' }}>Jl. Pelabuhan II, Gg. Cirengkol, Kampung Pupunjul, Desa Cikembar, Kec. Cikembar, Kab. Sukabumi, Jawa Barat 43157 | Website: pesantren-alimam.com</p>
+              <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+                <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
+                <p style={{ margin: "1px 0 2px 0", fontSize: "10.5px", fontWeight: "bold", color: "#666", fontStyle: "italic", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Managed by Al-Andalus International Islamic Boarding School</p>
+                <p style={{ margin: "1px 0 0 0", fontSize: "11px", fontWeight: "bold", color: "#333", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Kaderisasi Ummat Hanif, Kontributif, dan Adaptif</p>
+                <p style={{ margin: "1px 0 0 0", fontSize: "8px", color: "#555", whiteSpace: "nowrap", letterSpacing: "-0.1px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Jl. Pelabuhan II, Gg. Cirengkol, Kampung Pupunjul, Desa Cikembar, Kec. Cikembar, Kab. Sukabumi, Jawa Barat 43157 | Website: pesantren-alimam.com</p>
               </div>
               <img crossOrigin="anonymous" src="/logo-andalus.png" alt="Logo Al-Andalus" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
             </div>
@@ -1452,10 +1453,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
-                    <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
+                    <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
                       LAPORAN HASIL EVALUASI BELAJAR {raporJenisLabel}
                     </h3>
-                    <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
+                    <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
                       {raporJudulLabel} · {indoMarhalah}
                     </h4>
                   </>
@@ -1464,7 +1465,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri */}
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div>
                 <div className="w-full overflow-x-auto">
 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
@@ -1536,11 +1537,11 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </colgroup>
                 <thead>
                   <tr style={{ backgroundColor: "#f1f5f9", fontWeight: "bold" }}>
-                    <th style={{ border: "1px solid #94a3b8", padding: "5px 2px", textAlign: "center", fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>No</th>
-                    <th style={{ border: "1px solid #94a3b8", padding: "5px 6px", textAlign: "center", fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>Mata Pelajaran</th>
-                    <th style={{ border: "1px solid #94a3b8", padding: "5px 2px", textAlign: "center", fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>KKM</th>
-                    <th style={{ border: "1px solid #94a3b8", padding: "5px 2px", textAlign: "center", fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>Nilai</th>
-                    <th className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "5px 1px", textAlign: "center", fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11px", lineHeight: "1.15", letterSpacing: "-0.2px", color: "#000000" }}>Rata-Rata<br/>Kelas</th>
+                    <th style={{ border: "1px solid #94a3b8", padding: "5px 2px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>No</th>
+                    <th style={{ border: "1px solid #94a3b8", padding: "5px 6px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>Mata Pelajaran</th>
+                    <th style={{ border: "1px solid #94a3b8", padding: "5px 2px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>KKM</th>
+                    <th style={{ border: "1px solid #94a3b8", padding: "5px 2px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11.5px", color: "#000000" }}>Nilai</th>
+                    <th className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "5px 1px", textAlign: "center", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", lineHeight: "1.15", letterSpacing: "-0.2px", color: "#000000" }}>Rata-Rata<br/>Kelas</th>
                     
                     <th style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "5px 1px", textAlign: "center", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", lineHeight: "1.1", color: "#000000" }}>متوسط<br/>الفصل</th>
                     <th style={{ border: "1px solid #94a3b8", padding: "5px 2px", textAlign: "center", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", color: "#000000" }}>النتيجة</th>
@@ -1555,7 +1556,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   {renderTabelKategori("C. Ilmu Pengetahuan Umum", "جـ . العلوم العامة", nilai_akademik?.umum || [], (nilai_akademik?.syariah?.length || 0) + (nilai_akademik?.bahasa?.length || 0) + 1)}
 
                   {/* Summary rows: Rekapitulasi Nilai Akademik Langsung di Bawah Mapel Umum */}
-                  <tr style={{ backgroundColor: "#f8fafc", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                  <tr style={{ backgroundColor: "#f8fafc", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 6px", fontWeight: "bold", fontSize: "12px" }}>Jumlah Nilai</td>
                     <td style={{ border: "1px solid #94a3b8", padding: "4px 3px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px" }}>{kedisiplinan?.totalNilai}</td>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 3px", backgroundColor: "transparent" }}></td>
@@ -1563,7 +1564,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <td style={{ border: "1px solid #94a3b8", padding: "4px 3px", textAlign: "center", fontWeight: "bold", fontSize: "13.5px" }} dir="rtl">{toArabicNum(kedisiplinan?.totalNilai)}</td>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "right", fontWeight: "bold", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px" }} dir="rtl">مجموع الدرجات</td>
                   </tr>
-                  <tr style={{ backgroundColor: "white", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                  <tr style={{ backgroundColor: "white", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 6px", fontWeight: "bold", fontSize: "12px" }}>Rata-Rata Santri</td>
                     <td style={{ border: "1px solid #94a3b8", padding: "4px 3px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px" }}>{kedisiplinan?.rataRata}</td>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 3px", backgroundColor: "transparent" }}></td>
@@ -1571,7 +1572,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <td style={{ border: "1px solid #94a3b8", padding: "4px 3px", textAlign: "center", fontWeight: "bold", fontSize: "13.5px" }} dir="rtl">{toArabicNum(kedisiplinan?.rataRata)}</td>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "right", fontWeight: "bold", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px" }} dir="rtl">المعدل التراكمي</td>
                   </tr>
-                  <tr style={{ backgroundColor: "#f8fafc", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                  <tr style={{ backgroundColor: "#f8fafc", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 6px", fontWeight: "bold", fontSize: "12px" }}>Ranking</td>
                     <td style={{ border: "1px solid #94a3b8", padding: "4px 3px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px" }}>{kedisiplinan?.ranking}</td>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 3px", backgroundColor: "transparent" }}></td>
@@ -1579,7 +1580,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <td style={{ border: "1px solid #94a3b8", padding: "4px 3px", textAlign: "center", fontWeight: "bold", fontSize: "13.5px" }} dir="rtl">{toArabicNum(kedisiplinan?.ranking)}</td>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "right", fontWeight: "bold", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px" }} dir="rtl">الترتيب</td>
                   </tr>
-                  <tr style={{ backgroundColor: "white", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                  <tr style={{ backgroundColor: "white", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "4px 6px", fontWeight: "bold", fontSize: "12px" }}>Jumlah Santri</td>
                     <td style={{ border: "1px solid #94a3b8", padding: "4px 3px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px" }}>{kedisiplinan?.jumlahSantri}</td>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 3px", backgroundColor: "transparent" }}></td>
@@ -1603,7 +1604,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   borderCollapse: "collapse", 
                   border: "1px solid #94a3b8", 
                   fontSize: "11.5px", 
-                  fontFamily: "Arial, Helvetica, sans-serif" 
+                  fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" 
                 }}
               >
                 <colgroup>
@@ -1617,7 +1618,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 <thead>
                   {/* Section D. Ketidakhadiran Kelas */}
                   <tr style={{ backgroundColor: "#f1f5f9" }}>
-                    <th colSpan={2} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "12px", color: "#000000", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                    <th colSpan={2} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "12px", color: "#000000", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                       D. Ketidakhadiran Kelas
                     </th>
                     <th colSpan={2} style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "4px 8px", textAlign: "right", fontWeight: "bold", fontSize: "14px", color: "#000000", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">
@@ -1682,7 +1683,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 width: "100%",
                 boxSizing: "border-box",
                 marginTop: "8px", 
-                fontFamily: "Arial, Helvetica, sans-serif" 
+                fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" 
               }}
             >
               <div style={{ 
@@ -1820,7 +1821,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           width: "794px",
           minHeight: `${paper.heightMm}mm`, 
           position: "relative", 
-          fontFamily: "Arial, Helvetica, sans-serif",
+          fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif",
           boxSizing: "border-box"
         }}
       >
@@ -1838,13 +1839,13 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div>
             {/* Kop Surat Resmi Halaman 2 */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: '"Times New Roman", Times, serif' }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
-              <div style={{ flex: 1, textAlign: "center", fontFamily: '"Times New Roman", Times, serif' }}>
-                <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: '"Times New Roman", Times, serif' }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
-                <p style={{ margin: "1px 0 2px 0", fontSize: "10.5px", fontWeight: "bold", color: "#666", fontStyle: "italic", fontFamily: '"Times New Roman", Times, serif' }}>Managed by Al-Andalus International Islamic Boarding School</p>
-                <p style={{ margin: "1px 0 0 0", fontSize: "11px", fontWeight: "bold", color: "#333", fontFamily: '"Times New Roman", Times, serif' }}>Kaderisasi Ummat Hanif, Kontributif, dan Adaptif</p>
-                <p style={{ margin: "1px 0 0 0", fontSize: "8px", color: "#555", whiteSpace: "nowrap", letterSpacing: "-0.1px", fontFamily: '"Times New Roman", Times, serif' }}>Jl. Pelabuhan II, Gg. Cirengkol, Kampung Pupunjul, Desa Cikembar, Kec. Cikembar, Kab. Sukabumi, Jawa Barat 43157 | Website: pesantren-alimam.com</p>
+              <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+                <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
+                <p style={{ margin: "1px 0 2px 0", fontSize: "10.5px", fontWeight: "bold", color: "#666", fontStyle: "italic", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Managed by Al-Andalus International Islamic Boarding School</p>
+                <p style={{ margin: "1px 0 0 0", fontSize: "11px", fontWeight: "bold", color: "#333", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Kaderisasi Ummat Hanif, Kontributif, dan Adaptif</p>
+                <p style={{ margin: "1px 0 0 0", fontSize: "8px", color: "#555", whiteSpace: "nowrap", letterSpacing: "-0.1px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Jl. Pelabuhan II, Gg. Cirengkol, Kampung Pupunjul, Desa Cikembar, Kec. Cikembar, Kab. Sukabumi, Jawa Barat 43157 | Website: pesantren-alimam.com</p>
               </div>
               <img crossOrigin="anonymous" src="/logo-andalus.png" alt="Logo Al-Andalus" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
             </div>
@@ -1874,10 +1875,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
-                    <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
+                    <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
                       LAPORAN CAPAIAN TAHFIDZ &amp; TILAWAH AL-QUR'AN ({raporPeriodeShort})
                     </h3>
-                    <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
+                    <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
                       {raporJudulLabel} · {indoMarhalah}
                     </h4>
                   </>
@@ -1886,7 +1887,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri Halaman 2 */}
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div>
                 <div className="w-full overflow-x-auto">
 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
@@ -1948,7 +1949,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   borderCollapse: "collapse", 
                   border: "1px solid #94a3b8", 
                   marginBottom: "0px", 
-                  fontFamily: "Arial, Helvetica, sans-serif",
+                  fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif",
                   fontSize: "11.5px"
                 }}
               >
@@ -1963,7 +1964,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 <thead>
                   {/* Section A. Kepribadian Santri */}
                   <tr style={{ backgroundColor: "#f1f5f9" }}>
-                    <th colSpan={2} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "12px", color: "#000000", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                    <th colSpan={2} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "12px", color: "#000000", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                       A. Kepribadian Santri
                     </th>
                     <th colSpan={2} style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "4px 8px", textAlign: "right", fontWeight: "bold", fontSize: "14px", color: "#000000", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">
@@ -2024,7 +2025,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   borderCollapse: "collapse", 
                   border: "1px solid #94a3b8", 
                   marginBottom: "0px", 
-                  fontFamily: "Arial, Helvetica, sans-serif",
+                  fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif",
                   fontSize: "11.5px"
                 }}
               >
@@ -2039,7 +2040,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 <thead>
                   {/* Section B. Ketidakhadiran Halaqoh */}
                   <tr style={{ backgroundColor: "#f1f5f9" }}>
-                    <th colSpan={2} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "12px", color: "#000000", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                    <th colSpan={2} className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "12px", color: "#000000", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                       B. Ketidakhadiran Halaqoh
                     </th>
                     <th colSpan={2} style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "4px 8px", textAlign: "right", fontWeight: "bold", fontSize: "14px", color: "#000000", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">
@@ -2102,7 +2103,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             {/* 3. LAPORAN TAHSIN (Bilateral Simetris Sempurna) */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
               <div className="w-full overflow-x-auto">
-<table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "11.5px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+<table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "11.5px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                 <colgroup>
                   {/* Sisi Kiri (50% Indonesia) */}
                   <col style={{ width: "28%" }} />
@@ -2133,7 +2134,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   </tr>
                 </thead>
                 <tbody>
-                  {praTargetUjian.length > 0 ? praTargetUjian.map((u: any, i: number) => {
+                  {ujianHalaqoh.length > 0 ? ujianHalaqoh.map((u: any, i: number) => {
                     let sikapStr = "Baik";
                     if (u.nilai_sikap >= 90) sikapStr = "Sangat Baik";
                     else if (u.nilai_sikap >= 80) sikapStr = "Baik";
@@ -2211,7 +2212,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             {/* 4. EVALUASI PENCAPAIAN TAHSIN (Bilateral Simetris Sempurna) */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
               <div className="w-full overflow-x-auto">
-<table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "11px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+<table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "11px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                 <colgroup>
                   <col style={{ width: "50%" }} />
                   <col style={{ width: "50%" }} />
@@ -2230,12 +2231,12 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   <tr style={{ backgroundColor: "white" }}>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "5px 8px", verticalAlign: "top", color: "#333", fontStyle: "italic", lineHeight: "1.35", textAlign: "justify", fontSize: "10.5px" }}>
                       {(() => {
-                        if (praTargetUjian.length === 0) {
+                        if (ujianHalaqoh.length === 0) {
                           return "Belum ada riwayat ujian tahsin pada periode ini. Tingkatkan keaktifan talaqqi, ketepatan makharijul huruf, serta latihan tilawah Al-Qur'an bersama Musyrif di halaqoh.";
                         }
                         
-                        const passed = praTargetUjian.filter((u: any) => u.is_lulus).length;
-                        const total = praTargetUjian.length;
+                        const passed = ujianHalaqoh.filter((u: any) => u.is_lulus).length;
+                        const total = ujianHalaqoh.length;
                         
                         if (passed === total) {
                           return "Alhamdulillah, capaian pembelajaran Tahsin Al-Qur'an ananda pada periode ini menunjukkan hasil yang sangat memuaskan dan tuntas. Terus tingkatkan dan mantapkan ketepatan Makharijul Huruf, kaidah hukum Tajwid, serta kelancaran tilawah secara tartil dan istiqomah di halaqoh.";
@@ -2248,12 +2249,12 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     </td>
                     <td style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "5px 8px", verticalAlign: "top", color: "#333", lineHeight: "1.35", textAlign: "justify", fontSize: "12.5px", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">
                       {(() => {
-                        if (praTargetUjian.length === 0) {
+                        if (ujianHalaqoh.length === 0) {
                           return "لا توجد بيانات سابقة لاختبار التحسين في هذه الفترة. يرجى الحرص على التلقي المباشر وضبط مخارج الحروف وملازمة التلاوة مع مشرف الحلقة.";
                         }
                         
-                        const passed = praTargetUjian.filter((u: any) => u.is_lulus).length;
-                        const total = praTargetUjian.length;
+                        const passed = ujianHalaqoh.filter((u: any) => u.is_lulus).length;
+                        const total = ujianHalaqoh.length;
                         
                         if (passed === total) {
                           return "الحمد لله، أظهرت نتائج تعلم تحسين تلاوة القرآن الكريم للطالب في هذه الفترة تميزاً وإتقاناً طيباً. نوصي بالاستمرار في تعزيز مخارج الحروف، وضبط أحكام التجويد، والمواظبة على القراءة المرتلة بإتقان في الحلقة.";
@@ -2279,7 +2280,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 width: "100%",
                 boxSizing: "border-box",
                 marginTop: "8px", 
-                fontFamily: "Arial, Helvetica, sans-serif" 
+                fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" 
               }}
             >
               <div style={{ 
@@ -2408,7 +2409,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       <div className="page-break my-8 no-print border-b-2 border-dashed border-slate-300 w-[794px] mx-auto print:hidden max-w-full" />
 
       {/* ========================================================================= */}
-      {/* HALAMAN 3: RAPOR PENGASUHAN DAN KARAKTER ASRAMA                           */}
+      {/* HALAMAN 3: RAPOR KEPENGASUHAN DAN KARAKTER ASRAMA                           */}
       {/* ========================================================================= */}
       <div 
         id="rapor-page-3"
@@ -2417,7 +2418,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           width: "794px",
           minHeight: `${paper.heightMm}mm`, 
           position: "relative", 
-          fontFamily: "Arial, Helvetica, sans-serif",
+          fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif",
           boxSizing: "border-box"
         }}
       >
@@ -2435,18 +2436,18 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div>
             {/* Kop Surat Resmi Halaman 3 */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: '"Times New Roman", Times, serif' }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
-              <div style={{ flex: 1, textAlign: "center", fontFamily: '"Times New Roman", Times, serif' }}>
-                <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: '"Times New Roman", Times, serif' }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
-                <p style={{ margin: "1px 0 2px 0", fontSize: "10.5px", fontWeight: "bold", color: "#666", fontStyle: "italic", fontFamily: '"Times New Roman", Times, serif' }}>Managed by Al-Andalus International Islamic Boarding School</p>
-                <p style={{ margin: "1px 0 0 0", fontSize: "11px", fontWeight: "bold", color: "#333", fontFamily: '"Times New Roman", Times, serif' }}>Kaderisasi Ummat Hanif, Kontributif, dan Adaptif</p>
-                <p style={{ margin: "1px 0 0 0", fontSize: "8px", color: "#555", whiteSpace: "nowrap", letterSpacing: "-0.1px", fontFamily: '"Times New Roman", Times, serif' }}>Jl. Pelabuhan II, Gg. Cirengkol, Kampung Pupunjul, Desa Cikembar, Kec. Cikembar, Kab. Sukabumi, Jawa Barat 43157 | Website: pesantren-alimam.com</p>
+              <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+                <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
+                <p style={{ margin: "1px 0 2px 0", fontSize: "10.5px", fontWeight: "bold", color: "#666", fontStyle: "italic", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Managed by Al-Andalus International Islamic Boarding School</p>
+                <p style={{ margin: "1px 0 0 0", fontSize: "11px", fontWeight: "bold", color: "#333", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Kaderisasi Ummat Hanif, Kontributif, dan Adaptif</p>
+                <p style={{ margin: "1px 0 0 0", fontSize: "8px", color: "#555", whiteSpace: "nowrap", letterSpacing: "-0.1px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>Jl. Pelabuhan II, Gg. Cirengkol, Kampung Pupunjul, Desa Cikembar, Kec. Cikembar, Kab. Sukabumi, Jawa Barat 43157 | Website: pesantren-alimam.com</p>
               </div>
               <img crossOrigin="anonymous" src="/logo-andalus.png" alt="Logo Al-Andalus" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
             </div>
 
-            {/* Judul Halaman 3: Rapor Pengasuhan & Karakter Asrama */}
+            {/* Judul Halaman 3: Rapor Kepengasuhan & Karakter Asrama */}
             <div className="text-center" style={{ marginBottom: "6px" }}>
               {(() => {
                 let marhalah = "للمرحلة المتوسطة";
@@ -2471,10 +2472,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
-                    <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
-                      LAPORAN EVALUASI PENGASUHAN DAN KARAKTER ASRAMA ({raporPeriodeShort})
+                    <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
+                      LAPORAN EVALUASI KEPENGASUHAN DAN KARAKTER ASRAMA ({raporPeriodeShort})
                     </h3>
-                    <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
+                    <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
                       {raporJudulLabel} · {indoMarhalah}
                     </h4>
                   </>
@@ -2483,7 +2484,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri & Domisili Asrama */}
-            <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ flex: 1 }}>
                 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
                   <tbody>
@@ -2530,7 +2531,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
             {/* A. EVALUASI 6 ASPEK PENGASUHAN (FORMAT BARU) */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
-              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                 <colgroup>
                   <col style={{ width: "5%" }} />
                   <col style={{ width: "26%" }} />
@@ -2541,14 +2542,14 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   <tr style={{ backgroundColor: "#f1f5f9" }}>
                     <th colSpan={4} style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "11.5px", color: "#000000" }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span>A. Evaluasi Aspek Pengasuhan (6 Aspek)</span>
+                        <span>A. Evaluasi Aspek Kepengasuhan (6 Aspek)</span>
                         <span style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13.5px" }} dir="rtl">أ. تقييم جوانب التربية والسلوك في السكن</span>
                       </div>
                     </th>
                   </tr>
                   <tr style={{ backgroundColor: "#f8fafc", fontSize: "10px" }}>
                     <th style={{ border: "1px solid #94a3b8", padding: "4px", textAlign: "center", color: "#000000" }}>No</th>
-                    <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", color: "#000000" }}>Aspek Pengasuhan</th>
+                    <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", color: "#000000" }}>Aspek Kepengasuhan</th>
                     <th style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", color: "#000000" }}>Catatan Musyrif / Pengasuh</th>
                     <th style={{ border: "1px solid #94a3b8", padding: "4px 6px", textAlign: "center", color: "#000000" }}>Predikat</th>
                   </tr>
@@ -2574,7 +2575,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   ))}
                   <tr style={{ backgroundColor: "#f1f5f9", fontWeight: "bold" }}>
                     <td colSpan={3} style={{ border: "1px solid #94a3b8", padding: "5px 10px", textAlign: "right", fontSize: "11px", color: "#0f172a" }}>
-                      RINGKASAN PREDIKAT 6 ASPEK PENGASUHAN :
+                      RINGKASAN PREDIKAT 6 ASPEK KEPENGASUHAN :
                     </td>
                     <td style={{ border: "1px solid #94a3b8", padding: "5px 6px", textAlign: "center", fontSize: "10px", color: "#047857" }}>
                       <div>Sangat Baik: {ringkasanPengasuhan.sangat_baik} · Baik: {ringkasanPengasuhan.baik}</div>
@@ -2587,7 +2588,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
             {/* B. KEAKTIFAN BAHASA ARAB */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
-              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                 <colgroup>
                   <col style={{ width: "22%" }} />
                   <col style={{ width: "78%" }} />
@@ -2621,7 +2622,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
             {/* C. KEDISIPLINAN & REKAP PELANGGARAN */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
-              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                 <thead>
                   <tr style={{ backgroundColor: "#f1f5f9" }}>
                     <th colSpan={4} style={{ border: "1px solid #94a3b8", padding: "4px 8px", textAlign: "left", fontWeight: "bold", fontSize: "11.5px", color: "#000000" }}>
@@ -2641,7 +2642,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   {Array.isArray(pelanggaranRapor.items) && pelanggaranRapor.items.length > 0 ? (
                     <tr style={{ backgroundColor: "white" }}>
                       <td colSpan={4} style={{ border: "1px solid #94a3b8", padding: "0" }}>
-                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9.5px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "9.5px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                           <thead>
                             <tr style={{ backgroundColor: "#f8fafc" }}>
                               <th style={{ borderBottom: "1px solid #cbd5e1", borderRight: "1px solid #cbd5e1", padding: "3px 6px", textAlign: "left" }}>Tanggal</th>
@@ -2675,7 +2676,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
             {/* D. KESEHATAN & KEBERSIHAN DIRI */}
             <div style={{ width: "100%", overflow: "visible", marginBottom: "7px" }}>
-              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+              <table className="rapor-table" style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse", border: "1px solid #94a3b8", fontSize: "10.5px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
                 <colgroup>
                   <col style={{ width: "22%" }} />
                   <col style={{ width: "28%" }} />
@@ -2724,7 +2725,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* AREA TANDA TANGAN (3 Kolom) + QR CODE RESMI PENGASUHAN */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1.05fr 1.55fr", textAlign: "center", fontSize: "10.5px", gap: "6px", flex: 1, marginRight: "16px", minWidth: 0 }}>
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
                   <div>
@@ -2738,7 +2739,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
-                    <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Pengasuhan</p>
+                    <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Kepengasuhan</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
@@ -2764,7 +2765,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   <img
                     crossOrigin="anonymous"
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=pengasuhan`}
-                    alt="QR Verifikasi Pengasuhan"
+                    alt="QR Verifikasi Kepengasuhan"
                     style={{ width: "78px", height: "78px", display: "block" }}
                   />
                 </div>
@@ -2792,7 +2793,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             }}
           >
             <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
-            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 3: Rapor Pengasuhan &amp; Karakter Asrama (Halaman 3 dari 3)</p>
+            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 3: Rapor Kepengasuhan &amp; Karakter Asrama (Halaman 3 dari 3)</p>
           </div>
         </div>
       </div>
