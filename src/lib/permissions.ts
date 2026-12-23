@@ -31,10 +31,10 @@ export interface LaporanNilaiAccess {
  * Validasi hak akses Laporan & Rekap Nilai:
  * Hanya boleh diakses oleh:
  * 1. Admin Super (ADMIN_SUPER, MUDIR, KEPALA_SEKOLAH, ADMIN_RAPOR)
- * 2. Kepala Kurikulum (Imron Abdillah, S.Pd.)
+ * 2. Kepala Kurikulum (Imron Abdillah, Lc.)
  * 3. Wali Kelas:
  *    - MTs: Agus Cahyono (Kelas 7, 8, 9)
- *    - IL: Imron Abdillah, S.Pd. (Kelas IL)
+ *    - IL: Imron Abdillah, Lc. (Kelas IL)
  *    - MA: Muhammad Thoriq Ibn Ziyad, Lc., M.Ag. (Kelas 10, 11, 12)
  */
 export function getLaporanNilaiAccess(
@@ -56,7 +56,7 @@ export function getLaporanNilaiAccess(
     "super_admin",
   ].some((r) => roleStr.includes(r));
 
-  // 2. Kepala Kurikulum (Imron Abdillah, S.Pd.)
+  // 2. Kepala Kurikulum (Imron Abdillah, Lc.)
   const isKepalaKurikulum =
     roleStr.includes("kadiv_kurikulum") ||
     roleStr.includes("kepala_kurikulum") ||
@@ -65,7 +65,7 @@ export function getLaporanNilaiAccess(
 
   // 3. Wali Kelas Spesifik:
   // - Agus Cahyono (Wali Kelas MTs)
-  // - Imron Abdillah, S.Pd. (Wali Kelas IL)
+  // - Imron Abdillah, Lc. (Wali Kelas IL)
   // - Muhammad Thoriq Ibn Ziyad, Lc., M.Ag. (Wali Kelas MA)
   const isWaliMTs =
     namaStr.includes("agus cahyono") ||
@@ -120,7 +120,7 @@ export function getLaporanNilaiAccess(
     userTitle = "Wali Kelas MA (Muhammad Thoriq Ibn Ziyad, Lc., M.Ag.)";
     allowedJenjang = ["MA"];
   } else if (isWaliIL) {
-    userTitle = "Wali Kelas IL (Imron Abdillah, S.Pd.)";
+    userTitle = "Wali Kelas IL (Imron Abdillah, Lc.)";
     allowedJenjang = ["IL"];
   } else if (isGenericWali) {
     userTitle = "Wali Kelas";

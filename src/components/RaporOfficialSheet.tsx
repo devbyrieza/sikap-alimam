@@ -973,13 +973,13 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const headTitle = isMA 
     ? "Kepala Madrasah Aliyah" 
     : isIL 
-      ? "Mudir Program I'dad Lughowi" 
+      ? "Kepala Kurikulum" 
       : "Kepala Madrasah Tsanawiyah";
 
   const headName = isMA 
     ? "Ade Supriatna, S.Pd.I." 
     : isIL 
-      ? "Lutfi Zubaidi, Lc." 
+      ? "Imron Abdillah, Lc." 
       : "Ade Supyana, S.Pd.I.";
 
   const waliKelasName = santri?.wali_kelas 
@@ -987,7 +987,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     : isMTs 
       ? "Agus Cahyono" 
       : isIL 
-        ? "Imron Abdillah, S.Pd." 
+        ? "Imron Abdillah, Lc." 
         : isMA 
           ? "Muhammad Thoriq Ibn Ziyad, Lc., M.Ag." 
           : "Wali Kelas";

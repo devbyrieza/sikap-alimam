@@ -615,12 +615,12 @@ export async function GET(req: NextRequest) {
     const defaultHead = isMA
       ? "Rethna Kartika Septianiar, S.Pd."
       : klsNama.includes("IL")
-        ? "Imron Abdillah, S.Pd."
+        ? "Imron Abdillah, Lc."
         : "Ade Supyana, S.Pd.I.";
     const kepalaKepengasuhan = "Wahyudi Pranata, Lc.";
 
     const normalizeImron = (nama: string) =>
-      nama.toLowerCase().includes("imron") ? "Imron Abdillah, S.Pd." : nama;
+      nama.toLowerCase().includes("imron") ? "Imron Abdillah, Lc." : nama;
 
     // Wali kelas dan pengampu halaqoh hanya dari data sebenarnya. Bila belum diatur, "-"
     // (jangan menebak nama pada dokumen resmi). Atur wali kelas di data kelas / kelompok halaqoh.

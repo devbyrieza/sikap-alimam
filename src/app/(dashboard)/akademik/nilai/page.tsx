@@ -189,9 +189,9 @@ export default function FilterNilaiPage() {
           }}>
             <ul style={{ margin: 0, paddingLeft: "18px", display: "flex", flexDirection: "column", gap: "6px" }}>
               <li><strong>Admin Super / Mudir / Pimpinan Pesantren</strong></li>
-              <li><strong>Kepala Kurikulum:</strong> Ustadz Imron Abdillah, S.Pd.</li>
+              <li><strong>Kepala Kurikulum:</strong> Ustadz Imron Abdillah, Lc.</li>
               <li><strong>Wali Kelas MTs:</strong> Ustadz Agus Cahyono (Kelas 7, 8, 9 MTs)</li>
-              <li><strong>Wali Kelas IL:</strong> Ustadz Imron Abdillah, S.Pd. (Kelas I&apos;dad Lughowi)</li>
+              <li><strong>Wali Kelas IL:</strong> Ustadz Imron Abdillah, Lc. (Kelas I&apos;dad Lughowi)</li>
               <li><strong>Wali Kelas MA:</strong> Ustadz Muhammad Thoriq Ibn Ziyad, Lc., M.Ag. (Kelas 10, 11, 12 MA)</li>
             </ul>
           </div>

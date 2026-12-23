@@ -98,7 +98,7 @@ export async function GET() {
         username: "kurikulum",
         email: "kurikulum@pesantren-alimam.com",
         altEmail: "imron@pesantren-alimam.com",
-        namaLengkap: "Imron Abdillah, S.Pd.",
+        namaLengkap: "Imron Abdillah, Lc.",
         namaPanggilan: "Ust. Imron",
         role: "KEPALA_KURIKULUM",
         jabatan: "Kepala Kurikulum & Wali Kelas IL",
