@@ -45,6 +45,41 @@ export async function GET(request: Request) {
   }
 }
 
+export async function DELETE(request: Request) {
+  try {
+    const session = await getSession();
+
+    const lockSetting = await prisma.kalenderAkademik.findFirst({
+      where: { kategori: "PENGATURAN_SISTEM", nama_kegiatan: "LOCK_INPUT_HALAQOH" }
+    });
+    if (lockSetting?.is_libur && !session?.role?.includes("ADMIN_SUPER") && !session?.role?.includes("MUDIR")) {
+      return NextResponse.json({ error: "Akses Ditolak: Penginputan Ujian Halaqoh sedang dikunci oleh Admin Kurikulum." }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    let id = searchParams.get("id");
+    if (!id) {
+      try {
+        const body = await request.json();
+        id = body?.id ? String(body.id) : null;
+      } catch {
+        id = null;
+      }
+    }
+    if (!id) {
+      return NextResponse.json({ error: "ID ujian wajib diisi" }, { status: 400 });
+    }
+
+    await prisma.ujianTahfidz.delete({ where: { id } });
+    return NextResponse.json({ success: true, id });
+  } catch (error: any) {
+    if (error?.code === "P2025") {
+      return NextResponse.json({ error: "Data ujian tidak ditemukan" }, { status: 404 });
+    }
+    return NextResponse.json({ error: error?.message || "Gagal menghapus ujian" }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const session = await getSession();

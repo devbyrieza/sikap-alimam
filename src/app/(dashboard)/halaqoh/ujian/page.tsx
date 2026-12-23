@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   ArrowLeft, Search, CalendarDays, Award, CheckCircle2, AlertCircle,
-  Save, Star, ShieldCheck, Clock, ChevronDown, Target, BookOpen, FileText, Check, AlertTriangle } from "lucide-react";
+  Save, Star, ShieldCheck, Clock, ChevronDown, Target, BookOpen, FileText, Check, AlertTriangle, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { calculateHalaman, detectJuzFromUjian } from "@/lib/quran-madinah";
 
@@ -279,6 +279,14 @@ export default function UjianTahfidzPage() {
   const [nilaiSikap, setNilaiSikap] = useState(90);
   const [isLulus, setIsLulus] = useState(true);
   const [catatan, setCatatan] = useState("");
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyJenis, setHistoryJenis] = useState("all");
+  const [historyPenguji, setHistoryPenguji] = useState("all");
+  const [historyDari, setHistoryDari] = useState("");
+  const [historySampai, setHistorySampai] = useState("");
+  const [historyUrut, setHistoryUrut] = useState<"desc" | "asc">("desc");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [historyNotice, setHistoryNotice] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
@@ -324,6 +332,58 @@ export default function UjianTahfidzPage() {
     s.nama_lengkap.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (s.nis || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const pengujiOptions = Array.from(
+    new Set(history.map((h) => h.pegawai?.nama_lengkap).filter(Boolean) as string[])
+  ).sort((a, b) => a.localeCompare(b, "id"));
+
+  const toLocalYmd = (value: string) => {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "";
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+
+  const filteredHistory = history
+    .filter((row) => {
+      const q = historySearch.trim().toLowerCase();
+      const info = JENIS_UJIAN_OPT.find((j) => j.val === row.jenis_ujian);
+      const searchMatch = !q || [
+        row.santri?.nama_lengkap,
+        row.santri?.nis,
+        row.surah_nama,
+        row.surah_selesai_nama,
+        row.catatan,
+        row.pegawai?.nama_lengkap,
+        info?.label,
+      ].some((v) => String(v || "").toLowerCase().includes(q));
+      const jenisMatch = historyJenis === "all" || row.jenis_ujian === historyJenis;
+      const pengujiMatch = historyPenguji === "all" || row.pegawai?.nama_lengkap === historyPenguji;
+      const rowDate = toLocalYmd(row.tanggal);
+      const dariMatch = !historyDari || (!!rowDate && rowDate >= historyDari);
+      const sampaiMatch = !historySampai || (!!rowDate && rowDate <= historySampai);
+      return searchMatch && jenisMatch && pengujiMatch && dariMatch && sampaiMatch;
+    })
+    .sort((a, b) => {
+      const diff = new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime();
+      return historyUrut === "asc" ? diff : -diff;
+    });
+
+  const hasHistoryFilter =
+    historySearch.trim() !== "" ||
+    historyJenis !== "all" ||
+    historyPenguji !== "all" ||
+    historyDari !== "" ||
+    historySampai !== "" ||
+    historyUrut !== "desc";
+
+  const resetHistoryFilters = () => {
+    setHistorySearch("");
+    setHistoryJenis("all");
+    setHistoryPenguji("all");
+    setHistoryDari("");
+    setHistorySampai("");
+    setHistoryUrut("desc");
+  };
 
   const baseNilai = Math.round((Number(nilaiBacaan || 0) + Number(nilaiKelancaran || 0) + Number(nilaiSikap || 0)) / 3);
   const finalNilai = (jenisUjian === "ujian_itqon" && isLulus) ? Math.min(100, baseNilai + 10) : baseNilai;
@@ -409,6 +469,31 @@ export default function UjianTahfidzPage() {
     window.scrollTo({ top: 320, behavior: "smooth" });
   };
 
+  const handleDeleteRow = async (row: UjianRecord) => {
+    if (deletingId) return;
+    const nama = row.santri?.nama_lengkap || "santri";
+    const materi = row.jenis_ujian === "ujian_itqon" ? `Juz 1-${row.juz || 5}` : row.surah_nama || "-";
+    if (!window.confirm(`Hapus riwayat ujian ${nama} (${materi})? Data yang sudah dihapus tidak dapat dikembalikan.`)) return;
+
+    setDeletingId(row.id);
+    setHistoryNotice(null);
+    setError(null);
+    try {
+      const res = await fetch(`/api/halaqoh/ujian?id=${encodeURIComponent(row.id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Gagal menghapus riwayat ujian");
+      setHistory((prev) => prev.filter((item) => item.id !== row.id));
+      setHistoryNotice(`Riwayat ujian ${nama} berhasil dihapus.`);
+      setTimeout(() => setHistoryNotice(null), 4000);
+    } catch (e: any) {
+      setError(e.message || "Gagal menghapus riwayat ujian");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const formatTanggal = (s: string) =>
     new Date(s).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
@@ -420,6 +505,15 @@ export default function UjianTahfidzPage() {
   const labelStyle: React.CSSProperties = {
     display: "block", fontSize: 12, fontWeight: 800, color: "#475569",
     textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 6 };
+
+  const filterInputStyle: React.CSSProperties = {
+    width: "100%", borderRadius: 10, border: "1.5px solid #e2e8f0",
+    padding: "9px 12px", fontSize: 12, fontWeight: 700, outline: "none",
+    background: "#f8fafc", color: "#1e293b", minHeight: 38, boxSizing: "border-box" };
+
+  const filterLabelStyle: React.CSSProperties = {
+    display: "block", fontSize: 10, fontWeight: 800, color: "#64748b",
+    textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 5 };
 
   return (
     <div className="page-container">
@@ -757,12 +851,134 @@ export default function UjianTahfidzPage() {
 
       {/* ── HISTORY TABLE ── */}
       <div style={{ background: "white", borderRadius: 20, border: "1.5px solid #e2e8f0", boxShadow: "0 4px 20px rgba(0,0,0,0.05)", overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1.5px solid #f1f5f9", fontWeight: 800, color: "#1e293b", fontSize: 15, display: "flex", alignItems: "center", gap: 8 }}>
-          <Award size={18} color="#550000" /> Riwayat Ujian Tahfidz
+        <div style={{ padding: "16px 24px", borderBottom: "1.5px solid #f1f5f9" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <div style={{ fontWeight: 800, color: "#1e293b", fontSize: 15, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <Award size={18} color="#550000" /> Riwayat Ujian Tahfidz
+              <span style={{ background: "#f1f5f9", color: "#475569", padding: "3px 9px", borderRadius: 99, fontSize: 10.5, fontWeight: 800 }}>
+                {history.length === 0
+                  ? "0 data"
+                  : filteredHistory.length === history.length
+                    ? `${history.length} data`
+                    : `${filteredHistory.length} / ${history.length} data`}
+              </span>
+            </div>
+            {history.length > 0 && (
+              <button
+                type="button"
+                onClick={resetHistoryFilters}
+                disabled={!hasHistoryFilter}
+                style={{
+                  background: hasHistoryFilter ? "#fff5f5" : "#f8fafc",
+                  border: `1.5px solid ${hasHistoryFilter ? "#fecaca" : "#e2e8f0"}`,
+                  color: hasHistoryFilter ? "#dc2626" : "#94a3b8",
+                  padding: "7px 12px",
+                  borderRadius: 9,
+                  fontWeight: 800,
+                  fontSize: 11,
+                  cursor: hasHistoryFilter ? "pointer" : "not-allowed",
+                }}
+              >
+                Reset Filter
+              </button>
+            )}
+          </div>
+
+          {history.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 14, alignItems: "flex-end" }}>
+              <div style={{ flex: "2 1 240px", minWidth: 210 }}>
+                <label style={filterLabelStyle} htmlFor="filter-history-search">Cari Nama / NIS / Materi / Penguji</label>
+                <div style={{ position: "relative" }}>
+                  <Search size={14} color="#94a3b8" style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }} />
+                  <input
+                    id="filter-history-search"
+                    type="text"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    placeholder="Ketik nama, NIS, surah, penguji..."
+                    style={{ ...filterInputStyle, paddingLeft: 34 }}
+                  />
+                </div>
+              </div>
+              <div style={{ flex: "1 1 150px", minWidth: 140 }}>
+                <label style={filterLabelStyle} htmlFor="filter-history-jenis">Jenis Ujian</label>
+                <select
+                  id="filter-history-jenis"
+                  value={historyJenis}
+                  onChange={(e) => setHistoryJenis(e.target.value)}
+                  style={{ ...filterInputStyle, appearance: "none", cursor: "pointer" }}
+                >
+                  <option value="all">Semua Jenis</option>
+                  {JENIS_UJIAN_OPT.map((j) => (
+                    <option key={j.val} value={j.val}>{j.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ flex: "1 1 170px", minWidth: 155 }}>
+                <label style={filterLabelStyle} htmlFor="filter-history-penguji">Penguji</label>
+                <select
+                  id="filter-history-penguji"
+                  value={historyPenguji}
+                  onChange={(e) => setHistoryPenguji(e.target.value)}
+                  style={{ ...filterInputStyle, appearance: "none", cursor: "pointer" }}
+                >
+                  <option value="all">Semua Penguji</option>
+                  {pengujiOptions.map((nama) => (
+                    <option key={nama} value={nama}>{nama}</option>
+                  ))}
+                </select>
+              </div>
+              <div style={{ flex: "1 1 145px", minWidth: 135 }}>
+                <label style={filterLabelStyle} htmlFor="filter-history-dari">Dari Tanggal</label>
+                <input
+                  id="filter-history-dari"
+                  type="date"
+                  value={historyDari}
+                  onChange={(e) => setHistoryDari(e.target.value)}
+                  style={filterInputStyle}
+                />
+              </div>
+              <div style={{ flex: "1 1 145px", minWidth: 135 }}>
+                <label style={filterLabelStyle} htmlFor="filter-history-sampai">Sampai Tanggal</label>
+                <input
+                  id="filter-history-sampai"
+                  type="date"
+                  value={historySampai}
+                  onChange={(e) => setHistorySampai(e.target.value)}
+                  style={filterInputStyle}
+                />
+              </div>
+              <div style={{ flex: "1 1 125px", minWidth: 120 }}>
+                <label style={filterLabelStyle} htmlFor="filter-history-urut">Urutkan</label>
+                <select
+                  id="filter-history-urut"
+                  value={historyUrut}
+                  onChange={(e) => setHistoryUrut(e.target.value as "desc" | "asc")}
+                  style={{ ...filterInputStyle, appearance: "none", cursor: "pointer" }}
+                >
+                  <option value="desc">Terbaru</option>
+                  <option value="asc">Terlama</option>
+                </select>
+              </div>
+            </div>
+          )}
+
+          {historyNotice && (
+            <div style={{ marginTop: 12, background: "#ecfdf5", color: "#059669", padding: "9px 14px", borderRadius: 10, border: "1px solid #a7f3d0", fontSize: 12, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
+              <CheckCircle2 size={15} /> {historyNotice}
+            </div>
+          )}
+          {error && !selectedSantri && (
+            <div style={{ marginTop: 12, background: "#fef2f2", color: "#dc2626", padding: "9px 14px", borderRadius: 10, border: "1px solid #fecaca", fontSize: 12, fontWeight: 700, display: "flex", alignItems: "center", gap: 8 }}>
+              <AlertCircle size={15} /> {error}
+            </div>
+          )}
         </div>
 
         {history.length === 0 ? (
           <div style={{ padding: 48, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>Belum ada riwayat ujian</div>
+        ) : filteredHistory.length === 0 ? (
+          <div style={{ padding: 48, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>Tidak ada riwayat ujian yang sesuai filter/pencarian.</div>
         ) : (
           <div className="custom-scrollbar" style={{ overflowX: "auto" }}>
             <div className="w-full overflow-x-auto">
@@ -777,7 +993,7 @@ export default function UjianTahfidzPage() {
                 </tr>
               </thead>
               <tbody>
-                {history.map((row, i) => {
+                {filteredHistory.map((row, i) => {
                   const info = JENIS_UJIAN_OPT.find(j => j.val === row.jenis_ujian) || JENIS_UJIAN_OPT[0];
                   return (
                     <tr key={row.id} style={{ borderBottom: "1px solid #f1f5f9", background: i % 2 === 0 ? "white" : "#fafafa" }}>
@@ -794,16 +1010,33 @@ export default function UjianTahfidzPage() {
                       <td style={{ padding: "12px 16px", fontWeight: 900, color: "#059669", fontSize: 14 }}>{row.nilai_akhir}</td>
                       <td style={{ padding: "12px 16px", color: "#64748b", fontSize: 12, whiteSpace: "nowrap" }}>{row.pegawai?.nama_lengkap}</td>
                       <td style={{ padding: "12px 16px", whiteSpace: "nowrap" }}>
-                        <button
-                          type="button"
-                          onClick={() => handleEditRow(row)}
-                          style={{
-                            background: "#fff5f5", border: "1px solid #fecaca", color: "#550000",
-                            padding: "4px 12px", borderRadius: 8, fontWeight: 800, fontSize: 11,
-                            cursor: "pointer", transition: "all 0.15s" }}
-                        >
-                          ✏️ Edit Ujian
-                        </button>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <button
+                            type="button"
+                            onClick={() => handleEditRow(row)}
+                            style={{
+                              background: "#fff5f5", border: "1px solid #fecaca", color: "#550000",
+                              padding: "4px 12px", borderRadius: 8, fontWeight: 800, fontSize: 11,
+                              cursor: "pointer", transition: "all 0.15s" }}
+                          >
+                            �o?�,? Edit Ujian
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteRow(row)}
+                            disabled={deletingId === row.id}
+                            title="Hapus riwayat ujian"
+                            style={{
+                              background: "#fef2f2", border: "1px solid #fecaca", color: "#dc2626",
+                              padding: "4px 10px", borderRadius: 8, fontWeight: 800, fontSize: 11,
+                              cursor: deletingId === row.id ? "wait" : "pointer",
+                              opacity: deletingId === row.id ? 0.6 : 1,
+                              display: "inline-flex", alignItems: "center", gap: 4,
+                              transition: "all 0.15s" }}
+                          >
+                            <Trash2 size={12} /> {deletingId === row.id ? "Menghapus..." : "Hapus"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
