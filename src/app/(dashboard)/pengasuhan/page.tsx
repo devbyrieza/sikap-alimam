@@ -20,6 +20,11 @@ import {
   CATATAN_MUSYRIF_PREFIXES,
   parseCatatanMusyrifMap,
 } from "@/lib/pengasuhanRules";
+import {
+  KESEHATAN_PENILAIAN,
+  getDefaultKesehatanPenilaian,
+  normalizeKesehatanPenilaian,
+} from "@/lib/kesehatanPenilaian";
 
 type ActiveTab = "pengasuhan" | "arab" | "pelanggaran" | "kesehatan";
 
@@ -86,10 +91,10 @@ export default function PengasuhanPage() {
   const [tinggiBadan, setTinggiBadan] = useState("");
   const [beratBadan, setBeratBadan] = useState("");
   const [riwayatSakit, setRiwayatSakit] = useState("");
-  const [rambut, setRambut] = useState("Rapi");
-  const [kuku, setKuku] = useState("Rapi");
-  const [telinga, setTelinga] = useState("Rapi");
-  const [gigi, setGigi] = useState("Rapi");
+  const [rambut, setRambut] = useState(() => getDefaultKesehatanPenilaian("rambut"));
+  const [kuku, setKuku] = useState(() => getDefaultKesehatanPenilaian("kuku"));
+  const [telinga, setTelinga] = useState(() => getDefaultKesehatanPenilaian("telinga"));
+  const [gigi, setGigi] = useState(() => getDefaultKesehatanPenilaian("gigi"));
   const [catatanGizi, setCatatanGizi] = useState("");
   const detailReqRef = useRef(0);
   const activeSantriIdRef = useRef<string | null>(null);
@@ -116,10 +121,10 @@ export default function PengasuhanPage() {
     setTinggiBadan("");
     setBeratBadan("");
     setRiwayatSakit("");
-    setRambut("Rapi");
-    setKuku("Rapi");
-    setTelinga("Rapi");
-    setGigi("Rapi");
+    setRambut(getDefaultKesehatanPenilaian("rambut"));
+    setKuku(getDefaultKesehatanPenilaian("kuku"));
+    setTelinga(getDefaultKesehatanPenilaian("telinga"));
+    setGigi(getDefaultKesehatanPenilaian("gigi"));
     setCatatanGizi("");
   };
 
@@ -202,10 +207,10 @@ export default function PengasuhanPage() {
       setTinggiBadan(latestKes?.tinggi_badan != null ? String(latestKes.tinggi_badan) : "");
       setBeratBadan(latestKes?.berat_badan != null ? String(latestKes.berat_badan) : "");
       setRiwayatSakit(latestKes?.riwayat_sakit || "");
-      setRambut(latestKes?.penilaian_rambut || "Rapi");
-      setKuku(latestKes?.penilaian_kuku || "Rapi");
-      setTelinga(latestKes?.penilaian_telinga || "Rapi");
-      setGigi(latestKes?.penilaian_gigi || "Rapi");
+      setRambut(normalizeKesehatanPenilaian("rambut", latestKes?.penilaian_rambut));
+      setKuku(normalizeKesehatanPenilaian("kuku", latestKes?.penilaian_kuku));
+      setTelinga(normalizeKesehatanPenilaian("telinga", latestKes?.penilaian_telinga));
+      setGigi(normalizeKesehatanPenilaian("gigi", latestKes?.penilaian_gigi));
       setCatatanGizi(latestKes?.catatan_gizi_kesehatan || "");
     } catch (err: any) {
       if (reqId === detailReqRef.current) {
@@ -824,24 +829,36 @@ export default function PengasuhanPage() {
                     </div>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {[
-                      { label: "Rambut", val: rambut, set: setRambut },
-                      { label: "Kuku", val: kuku, set: setKuku },
-                      { label: "Telinga", val: telinga, set: setTelinga },
-                      { label: "Gigi", val: gigi, set: setGigi },
-                    ].map((h) => (
-                      <div key={h.label}>
-                        <label className="font-bold text-slate-700 block mb-1">{h.label}</label>
-                        <select
-                          value={h.val}
-                          onChange={(e) => h.set(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 font-bold"
-                        >
-                          <option value="Rapi">Rapi</option>
-                          <option value="Kurang rapi">Kurang rapi</option>
-                        </select>
-                      </div>
-                    ))}
+                    {([
+                      { field: "rambut", val: rambut, set: setRambut },
+                      { field: "kuku", val: kuku, set: setKuku },
+                      { field: "telinga", val: telinga, set: setTelinga },
+                      { field: "gigi", val: gigi, set: setGigi },
+                    ] as Array<{
+                      field: keyof typeof KESEHATAN_PENILAIAN;
+                      val: string;
+                      set: (value: string) => void;
+                    }>).map((h) => {
+                      const config = KESEHATAN_PENILAIAN[h.field];
+                      return (
+                        <div key={h.field}>
+                          <label className="font-bold text-slate-700 block mb-1">
+                            {config.label}
+                          </label>
+                          <select
+                            value={h.val}
+                            onChange={(e) => h.set(e.target.value)}
+                            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 font-bold"
+                          >
+                            {config.options.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })}
                   </div>
                   <div>
                     <label className="font-bold text-slate-700 block mb-1">Riwayat Sakit</label>

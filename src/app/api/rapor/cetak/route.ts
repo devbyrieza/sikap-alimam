@@ -8,6 +8,7 @@ import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 import { getAllowedKelasIds, isWaliKelasOnlySession } from "@/lib/waliKelasScope";
 import { cekKelengkapanPasSantri } from "@/lib/raporKesiapan";
 import { PENGASUHAN_ASPEK, parseCatatanMusyrifMap } from "@/lib/pengasuhanRules";
+import { normalizeKesehatanPenilaian } from "@/lib/kesehatanPenilaian";
 
 export const dynamic = "force-dynamic";
 
@@ -715,10 +716,18 @@ export async function GET(req: NextRequest) {
             tinggi_badan: kesehatanRow.tinggi_badan,
             berat_badan: kesehatanRow.berat_badan,
             riwayat_sakit: kesehatanRow.riwayat_sakit || null,
-            rambut: kesehatanRow.penilaian_rambut || null,
-            kuku: kesehatanRow.penilaian_kuku || null,
-            telinga: kesehatanRow.penilaian_telinga || null,
-            gigi: kesehatanRow.penilaian_gigi || null,
+            rambut: kesehatanRow.penilaian_rambut
+              ? normalizeKesehatanPenilaian("rambut", kesehatanRow.penilaian_rambut)
+              : null,
+            kuku: kesehatanRow.penilaian_kuku
+              ? normalizeKesehatanPenilaian("kuku", kesehatanRow.penilaian_kuku)
+              : null,
+            telinga: kesehatanRow.penilaian_telinga
+              ? normalizeKesehatanPenilaian("telinga", kesehatanRow.penilaian_telinga)
+              : null,
+            gigi: kesehatanRow.penilaian_gigi
+              ? normalizeKesehatanPenilaian("gigi", kesehatanRow.penilaian_gigi)
+              : null,
             catatan_gizi: kesehatanRow.catatan_gizi_kesehatan || null,
             tanggal: kesehatanRow.tanggal.toISOString().slice(0, 10),
             petugas: kesehatanRow.pegawai?.nama_lengkap || null,

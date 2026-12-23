@@ -1530,10 +1530,10 @@ model KesehatanSantri {
   tinggi_badan           Float?   // cm
   berat_badan            Float?   // kg
   riwayat_sakit          String?
-  penilaian_rambut       String?  // "Baik" | "Cukup" | "Kurang"
-  penilaian_kuku         String?  // "Baik" | "Cukup" | "Kurang"
-  penilaian_telinga      String?  // "Baik" | "Cukup" | "Kurang"
-  penilaian_gigi         String?  // "Baik" | "Cukup" | "Kurang"
+  penilaian_rambut       String?  // "Rapi" | "Kurang rapi"
+  penilaian_kuku         String?  // "Bersih & terpotong" | "Kotor & panjang"
+  penilaian_telinga      String?  // "Bersih" | "Kotor"
+  penilaian_gigi         String?  // "Bersih" | "Kotor"
   // TODO: Konfirmasi Mudir untuk standar indikator kecukupan gizi & detail medis lanjutan
   catatan_gizi_kesehatan String?
   created_at             DateTime @default(now()) @db.Timestamptz(6)

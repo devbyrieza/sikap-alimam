@@ -3,13 +3,28 @@
 import React from "react";
 import { Stethoscope } from "lucide-react";
 import type { WaliDashboardData } from "./types";
+import { normalizeKesehatanPenilaian } from "@/lib/kesehatanPenilaian";
 
 function hygieneTone(val: string | null) {
   if (!val) return "bg-slate-100 text-slate-500";
   const low = val.toLowerCase();
-  if (low.includes("kurang")) return "bg-rose-100 text-rose-800";
-  if (low.includes("rapi") || low.includes("baik") || low.includes("bersih"))
+  if (
+    low.includes("kurang") ||
+    low.includes("kotor") ||
+    low.includes("tidak") ||
+    low.includes("panjang")
+  ) {
+    return "bg-rose-100 text-rose-800";
+  }
+  if (
+    low.includes("rapi") ||
+    low.includes("baik") ||
+    low.includes("bersih") ||
+    low.includes("terpotong") ||
+    low.includes("pendek")
+  ) {
     return "bg-emerald-100 text-emerald-800";
+  }
   if (low.includes("cukup")) return "bg-amber-100 text-amber-800";
   return "bg-rose-100 text-rose-800";
 }
@@ -70,25 +85,30 @@ export default function KesehatanBlock({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
             {[
-              { label: "Rambut", val: kesehatan.rambut },
-              { label: "Kuku", val: kesehatan.kuku },
-              { label: "Telinga", val: kesehatan.telinga },
-              { label: "Gigi", val: kesehatan.gigi },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 flex items-center justify-between"
-              >
-                <span className="font-bold text-slate-600">{item.label}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${hygieneTone(
-                    item.val
-                  )}`}
+              { field: "rambut" as const, label: "Rambut", val: kesehatan.rambut },
+              { field: "kuku" as const, label: "Kuku", val: kesehatan.kuku },
+              { field: "telinga" as const, label: "Telinga", val: kesehatan.telinga },
+              { field: "gigi" as const, label: "Gigi", val: kesehatan.gigi },
+            ].map((item) => {
+              const normalizedVal = item.val
+                ? normalizeKesehatanPenilaian(item.field, item.val)
+                : null;
+              return (
+                <div
+                  key={item.field}
+                  className="rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 flex items-center justify-between"
                 >
-                  {item.val || "-"}
-                </span>
-              </div>
-            ))}
+                  <span className="font-bold text-slate-600">{item.label}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${hygieneTone(
+                      normalizedVal
+                    )}`}
+                  >
+                    {normalizedVal || "-"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
 
           <div className="rounded-2xl bg-slate-50 border border-slate-100 p-3.5 text-xs space-y-1.5">
@@ -109,10 +129,10 @@ export default function KesehatanBlock({
 
           <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3 text-[10px] font-bold text-slate-400">
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" /> Rapi
+              <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" /> Sesuai standar
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-rose-500" /> Kurang rapi
+              <span className="inline-block h-2 w-2 rounded-full bg-rose-500" /> Perlu perbaikan
             </span>
           </div>
         </div>

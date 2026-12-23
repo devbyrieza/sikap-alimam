@@ -80,11 +80,6 @@ export function getOfficialNis(namaLengkap: string): string | null {
     const sClean = s.nama.toLowerCase().replace(/[^a-z0-9]/g, "");
     if (sClean === clean) return s.nis;
   }
-  
-  for (const s of OFFICIAL_SANTRI_LIST) {
-    const sClean = s.nama.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (sClean.includes(clean) || clean.includes(sClean)) return s.nis;
-  }
 
   return null;
 }

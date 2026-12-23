@@ -6,6 +6,7 @@ import { computeHalaqohSummary } from "@/lib/halaqohSummary";
 import { getStandardMapelName } from "@/lib/mapel";
 import { bulatkanNilaiRapor, ringkasNilaiMapel } from "@/lib/nilaiAkhir";
 import { hitungKelengkapanPasDariRows, isKelasMA } from "@/lib/raporKesiapan";
+import { normalizeKesehatanPenilaian } from "@/lib/kesehatanPenilaian";
 
 export const dynamic = "force-dynamic";
 
@@ -333,10 +334,18 @@ export async function GET(req: NextRequest) {
             tinggiBadan: latestKesehatan.tinggi_badan,
             beratBadan: latestKesehatan.berat_badan,
             riwayatSakit: latestKesehatan.riwayat_sakit,
-            rambut: latestKesehatan.penilaian_rambut,
-            kuku: latestKesehatan.penilaian_kuku,
-            telinga: latestKesehatan.penilaian_telinga,
-            gigi: latestKesehatan.penilaian_gigi,
+            rambut: latestKesehatan.penilaian_rambut
+              ? normalizeKesehatanPenilaian("rambut", latestKesehatan.penilaian_rambut)
+              : null,
+            kuku: latestKesehatan.penilaian_kuku
+              ? normalizeKesehatanPenilaian("kuku", latestKesehatan.penilaian_kuku)
+              : null,
+            telinga: latestKesehatan.penilaian_telinga
+              ? normalizeKesehatanPenilaian("telinga", latestKesehatan.penilaian_telinga)
+              : null,
+            gigi: latestKesehatan.penilaian_gigi
+              ? normalizeKesehatanPenilaian("gigi", latestKesehatan.penilaian_gigi)
+              : null,
             catatanGizi: latestKesehatan.catatan_gizi_kesehatan,
             tanggal: latestKesehatan.tanggal.toISOString().slice(0, 10),
             petugas: latestKesehatan.pegawai?.nama_lengkap || null,
