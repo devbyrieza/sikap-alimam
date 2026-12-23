@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { flushSync } from "react-dom";
 import { Printer, Smartphone, ZoomIn, ZoomOut, RotateCcw, Download, HelpCircle, X, CheckCircle2, Loader2 } from "lucide-react";
 import { getOfficialNis } from "@/lib/officialSantri";
 import { surahData, calculateHalaman, searchSurah } from "@/lib/quran-madinah";
@@ -70,6 +71,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadProgress, setDownloadProgress] = useState("");
+  const [tanggalRapor, setTanggalRapor] = useState<Date>(() => new Date());
   const fitContainerRef = useRef<HTMLDivElement>(null);
   const fitContentRef = useRef<HTMLDivElement>(null);
 
@@ -89,6 +91,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     const handleBeforePrint = () => {
       prevTitle = document.title;
       document.title = "";
+      flushSync(() => setTanggalRapor(new Date()));
     };
     const handleAfterPrint = () => {
       document.title = prevTitle;
@@ -203,6 +206,11 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   // Skala cetak aman: muat 1 lembar per halaman di F4 maupun A4
   const printScale = paper.contentHeightMm > 280 ? Number((275 / paper.contentHeightMm).toFixed(3)) : 1;
   const displayNis = (santri?.nama ? getOfficialNis(santri.nama) : null) || santri?.nis || "-";
+  const tanggalRaporText = tanggalRapor.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   const toArabicNum = (num: number | string) => {
     if (num === null || num === undefined) return "-";
@@ -416,8 +424,14 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     disiplinGrade = "D";
   }
 
+  const cetakRapor = useCallback(() => {
+    flushSync(() => setTanggalRapor(new Date()));
+    window.print();
+  }, []);
+
   const handleDirectDownloadPdf = async () => {
     if (isDownloading) return;
+    flushSync(() => setTanggalRapor(new Date()));
     setIsDownloading(true);
     setDownloadProgress("Menyiapkan dokumen rapor...");
 
@@ -433,7 +447,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
       if (!page1El || !page2El) {
         console.warn("Elemen halaman rapor tidak ditemukan, beralih ke dialog cetak.");
-        window.print();
+        cetakRapor();
         return;
       }
 
@@ -626,7 +640,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     } catch (error) {
       console.error("Gagal melakukan unduh PDF langsung:", error);
       alert("Sedang mengalihkan ke dialog cetak standar...");
-      window.print();
+      cetakRapor();
     } finally {
       setIsDownloading(false);
       setDownloadProgress("");
@@ -1077,7 +1091,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               {/* TOMBOL 2: CETAK / PRINT (WINDOW.PRINT) */}
               <button 
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => cetakRapor()}
                 disabled={isDownloading}
                 className="no-print print:hidden flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-900 font-extrabold text-xs sm:text-sm shadow-md transition-all active:scale-[0.98] cursor-pointer"
                 title="Cetak langsung menggunakan mesin printer fisik atau dialog cetak browser"
@@ -1337,7 +1351,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 type="button"
                 onClick={() => {
                   setShowGuideModal(false);
-                  window.print();
+                  cetakRapor();
                 }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-all active:scale-[0.98] cursor-pointer"
               >
@@ -1737,7 +1751,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 {/* Kolom 3: Wali Kelas */}
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
-                    <p style={{ margin: 0, fontWeight: "500" }}>Sukabumi, 11 Oktober 2026</p>
+                    <p style={{ margin: 0, fontWeight: "500" }}>Sukabumi, {tanggalRaporText}</p>
                     <p style={{ margin: "2px 0 0 0", fontWeight: "bold" }}>Wali Kelas</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
@@ -2318,15 +2332,15 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   </div>
                 </div>
 
-                {/* Kolom 2: Kepala Bagian Al-Qur'an */}
+                {/* Kolom 2: Kepala Bidang Kepengasuhan */}
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
-                    <p style={{ margin: "2px 0 0 0" }}>Kepala Bagian Al-Qur'an</p>
+                    <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Kepengasuhan</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
-                      ({santri?.kepala_tahfidz || "Ust. Abdul Muiz, Lc."})
+                      ({kepalaPengasuhanNama})
                     </p>
                   </div>
                 </div>
@@ -2334,7 +2348,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 {/* Kolom 3: Pengampu Halaqoh */}
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
-                    <p style={{ margin: 0 }}>Sukabumi, 11 Oktober 2026</p>
+                    <p style={{ margin: 0 }}>Sukabumi, {tanggalRaporText}</p>
                     <p style={{ margin: "2px 0 0 0" }}>Pengampu Halaqoh</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
@@ -2749,7 +2763,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
                   <div>
-                    <p style={{ margin: 0 }}>Sukabumi, {pengasuhanData?.tanggal ? new Date(pengasuhanData.tanggal).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : "-"}</p>
+                    <p style={{ margin: 0 }}>Sukabumi, {tanggalRaporText}</p>
                     <p style={{ margin: "2px 0 0 0" }}>Musyrif Pembina Asrama</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
