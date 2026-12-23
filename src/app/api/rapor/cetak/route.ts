@@ -9,6 +9,7 @@ import { getAllowedKelasIds, isWaliKelasOnlySession } from "@/lib/waliKelasScope
 import { cekKelengkapanPasSantri } from "@/lib/raporKesiapan";
 import { PENGASUHAN_ASPEK, parseCatatanMusyrifMap } from "@/lib/pengasuhanRules";
 import { normalizeKesehatanPenilaian } from "@/lib/kesehatanPenilaian";
+import { getBiodataSiswaRapor } from "@/lib/biodataSiswaRapor";
 
 export const dynamic = "force-dynamic";
 
@@ -770,6 +771,16 @@ export async function GET(req: NextRequest) {
       absen_halaqoh,
       kepribadian,
       pengasuhan,
+      biodata_siswa: getBiodataSiswaRapor({
+        nama_lengkap: santri.nama_lengkap,
+        nis: santri.nis,
+        nisn: santri.nisn,
+        tempat_lahir: santri.tempat_lahir,
+        tanggal_lahir: santri.tanggal_lahir,
+        jenis_kelamin: santri.jenis_kelamin,
+        kelas_nama: kelas.nama,
+        jenjang: kelas.jenjang,
+      }),
     });
   } catch (error) {
     console.error("Error generating cetak rapor:", error);

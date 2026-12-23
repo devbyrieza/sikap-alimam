@@ -6,6 +6,7 @@ import { Printer, Smartphone, ZoomIn, ZoomOut, RotateCcw, Download, HelpCircle, 
 import { getOfficialNis } from "@/lib/officialSantri";
 import { surahData, calculateHalaman, searchSurah } from "@/lib/quran-madinah";
 import { PENGASUHAN_ASPEK, normalizeCatatanMusyrif } from "@/lib/pengasuhanRules";
+import type { BiodataSiswaRapor } from "@/lib/biodataSiswaRapor";
 
 type PaperKey = "F4" | "A4" | "Letter" | "Legal";
 
@@ -58,6 +59,156 @@ interface RaporOfficialSheetProps {
   data: any;
   showPrintToolbar?: boolean;
   defaultPaper?: string;
+}
+
+type PaperSpec = (typeof PAPER_SIZES)[PaperKey];
+
+function RaporCoverPage({
+  biodata,
+  tanggal,
+  headTitle,
+  headName,
+  paper,
+}: {
+  biodata: BiodataSiswaRapor;
+  tanggal: string;
+  headTitle: string;
+  headName: string;
+  paper: PaperSpec;
+}) {
+  const rows: Array<{ no: string; label: string; value?: string }> = [
+    { no: "1", label: "Nama", value: biodata.nama },
+    { no: "2", label: "Nomor Induk / NISN", value: biodata.nomor_induk_nisn },
+    { no: "3", label: "Tempat, Tanggal Lahir", value: biodata.tempat_tanggal_lahir },
+    { no: "4", label: "Jenis Kelamin", value: biodata.jenis_kelamin },
+    { no: "5", label: "Agama", value: biodata.agama },
+    { no: "6", label: "Status dalam Keluarga", value: biodata.status_keluarga },
+    { no: "7", label: "Anak Ke", value: biodata.anak_ke },
+    { no: "8", label: "Alamat Siswa", value: biodata.alamat },
+    { no: "", label: "Nomor Telepon / HP", value: biodata.no_hp },
+    { no: "9", label: "Sekolah Asal", value: biodata.asal_sekolah },
+    { no: "10", label: "Diterima di sekolah ini" },
+    { no: "", label: "a. Di Kelas", value: biodata.kelas },
+    { no: "", label: "b. Pada Tanggal", value: biodata.tanggal_diterima },
+    { no: "11", label: "Nama Orang Tua" },
+    { no: "", label: "a. Ayah", value: biodata.nama_ayah },
+    { no: "", label: "b. Ibu", value: biodata.nama_ibu },
+    { no: "12", label: "Alamat Orang Tua", value: biodata.alamat_ortu },
+    { no: "13", label: "Pekerjaan Orang Tua" },
+    { no: "", label: "a. Ayah", value: biodata.pekerjaan_ayah },
+    { no: "", label: "b. Ibu", value: biodata.pekerjaan_ibu },
+    { no: "14", label: "Nama Wali Siswa", value: biodata.nama_wali },
+    { no: "15", label: "Alamat Wali Siswa", value: biodata.alamat_wali },
+    { no: "16", label: "Pekerjaan Wali Siswa", value: biodata.pekerjaan_wali },
+  ];
+
+  return (
+    <div
+      id="rapor-page-0"
+      className="rapor-page mx-auto bg-white p-[10mm] sm:p-[12mm] shadow-2xl rounded-3xl border border-slate-200/80 print:shadow-none print:border-none print:p-0 print:max-w-full relative"
+      style={{
+        width: "794px",
+        minHeight: `${paper.heightMm}mm`,
+        position: "relative",
+        fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif",
+        boxSizing: "border-box",
+      }}
+    >
+      <div
+        className="rapor-content-wrapper"
+        style={{
+          position: "relative",
+          zIndex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          minHeight: `${paper.contentHeightMm}mm`,
+          height: "100%",
+        }}
+      >
+        <div>
+          <img
+            crossOrigin="anonymous"
+            src="/logo.png"
+            alt=""
+            aria-hidden="true"
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "48%",
+              transform: "translate(-50%, -50%)",
+              width: "300px",
+              opacity: 0.06,
+              pointerEvents: "none",
+              userSelect: "none",
+            }}
+          />
+          <div style={{ textAlign: "center", margin: "4mm 0 7mm 0", position: "relative", zIndex: 1 }}>
+            <h1
+              style={{
+                fontSize: "19px",
+                fontWeight: "900",
+                letterSpacing: "0.7px",
+                margin: 0,
+                color: "#000000",
+                textTransform: "uppercase",
+              }}
+            >
+              KETERANGAN TENTANG DIRI SISWA
+            </h1>
+          </div>
+
+          <table style={{ width: "100%", borderCollapse: "collapse", position: "relative", zIndex: 1 }}>
+            <tbody>
+              {rows.map((row, idx) => (
+                <tr key={idx}>
+                  <td style={{ width: "34px", padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000" }}>{row.no}</td>
+                  <td style={{ width: "248px", padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000" }}>{row.label}</td>
+                  <td style={{ width: "16px", padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000" }}>:</td>
+                  <td style={{ padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000", textTransform: "uppercase", lineHeight: "1.4", whiteSpace: "normal" }}>
+                    {row.value ?? ""}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: "18px", marginTop: "10mm", padding: "0 10mm 2mm 14mm", position: "relative", zIndex: 1 }}>
+          <div
+            style={{
+              width: "96px",
+              height: "128px",
+              border: "1px solid #000000",
+              backgroundColor: "#ffffff",
+              overflow: "hidden",
+              flexShrink: 0,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {biodata.foto ? (
+              <img
+                crossOrigin="anonymous"
+                src={biodata.foto}
+                alt={`Foto ${biodata.nama}`}
+                style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 18%", display: "block" }}
+              />
+            ) : (
+              <span style={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textAlign: "center", lineHeight: 1.3 }}>FOTO<br />3 × 4</span>
+            )}
+          </div>
+          <div style={{ flex: 1, textAlign: "center", paddingBottom: "4px" }}>
+            <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#000000" }}>Sukabumi, {tanggal}</p>
+            <p style={{ margin: "2px 0 0 0", fontSize: "13px", fontWeight: 600, color: "#000000" }}>{headTitle}</p>
+            <div style={{ height: "72px" }} />
+            <p style={{ margin: 0, fontSize: "13px", fontWeight: "800", color: "#000000", textDecoration: "underline", lineHeight: 1.3 }}>{headName}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default function RaporOfficialSheet({ data, showPrintToolbar = false, defaultPaper = "F4" }: RaporOfficialSheetProps) {
@@ -167,7 +318,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     );
   }
 
-  const { santri, nilai_akademik, kedisiplinan, absen, absen_akademik, absen_halaqoh, ujian_tahfidz, pengasuhan: propPengasuhan } = data;
+  const { santri, nilai_akademik, kedisiplinan, absen, absen_akademik, absen_halaqoh, ujian_tahfidz, pengasuhan: propPengasuhan, biodata_siswa } = data;
   const isRaporAkhir = data?.rapor_mode === "akhir";
   const faseArab = isRaporAkhir ? "نهاية الفصل الدراسي" : "منتصف الفصل الدراسي";
   const raporJenisLabel = isRaporAkhir ? "AKHIR SEMESTER (PAS)" : "TENGAH SEMESTER (PTS)";
@@ -211,6 +362,29 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     month: "long",
     year: "numeric",
   });
+  const profilSiswa: BiodataSiswaRapor = biodata_siswa || {
+    nama: santri?.nama || "-",
+    nomor_induk_nisn: `${displayNis} / -`,
+    tempat_tanggal_lahir: "-",
+    jenis_kelamin: santri?.jenis_kelamin || "-",
+    agama: "Islam",
+    status_keluarga: "Anak Kandung",
+    anak_ke: "-",
+    alamat: "-",
+    no_hp: "-",
+    asal_sekolah: "-",
+    kelas: (santri?.kelas || "-").replace(/\s*(MTs|MA|SMP|SMA|SD|TK)\b/gi, "").trim() || "-",
+    tanggal_diterima: "-",
+    nama_ayah: "-",
+    nama_ibu: "-",
+    alamat_ortu: "-",
+    pekerjaan_ayah: "-",
+    pekerjaan_ibu: "-",
+    nama_wali: "-",
+    alamat_wali: "-",
+    pekerjaan_wali: "-",
+    foto: santri?.foto_url || "",
+  };
 
   const toArabicNum = (num: number | string) => {
     if (num === null || num === undefined) return "-";
@@ -441,6 +615,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       const html2canvas = html2canvasModule.default || html2canvasModule;
       const { jsPDF } = await import("jspdf");
 
+      const page0El = document.getElementById("rapor-page-0");
       const page1El = document.getElementById("rapor-page-1");
       const page2El = document.getElementById("rapor-page-2");
       const page3El = document.getElementById("rapor-page-3");
@@ -451,7 +626,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         return;
       }
 
-      setDownloadProgress("Memproses Halaman 1 (Akademik)...");
+      setDownloadProgress("Memproses Halaman 2 (Akademik)...");
 
       const cloneHeight = Math.round(794 * (paper.heightMm / paper.widthMm));
       // Container off-screen untuk rendering presisi kertas terpilih tanpa terpengaruh zoom/skala layar HP
@@ -508,6 +683,38 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         await document.fonts.ready;
       }
 
+      // Render Halaman Depan (Data Diri)
+      let canvas0: HTMLCanvasElement | null = null;
+      if (page0El) {
+        setDownloadProgress("Memproses Halaman Depan (Data Diri)...");
+        const clone0 = prepareClone(page0El);
+        offscreen.appendChild(clone0);
+
+        const imgs0 = Array.from(clone0.querySelectorAll("img"));
+        await Promise.all(
+          imgs0.map((img) => {
+            if (img.complete) return Promise.resolve();
+            return new Promise((resolve) => {
+              img.onload = resolve;
+              img.onerror = resolve;
+            });
+          })
+        );
+
+        canvas0 = await html2canvas(clone0, {
+          scale: 2,
+          useCORS: true,
+          allowTaint: false,
+          backgroundColor: "#ffffff",
+          logging: false,
+          windowWidth: 794,
+          scrollX: 0,
+          scrollY: 0,
+        });
+
+        offscreen.removeChild(clone0);
+      }
+
       // Render Halaman 1
       const clone1 = prepareClone(page1El);
       offscreen.appendChild(clone1);
@@ -536,7 +743,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       });
 
       offscreen.removeChild(clone1);
-      setDownloadProgress("Memproses Halaman 2 (Tahfidz & Kepengasuhan)...");
+      setDownloadProgress("Memproses Halaman 3 (Tahfidz)...");
 
       // Render Halaman 2
       const clone2 = prepareClone(page2El);
@@ -567,9 +774,9 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       offscreen.removeChild(clone2);
 
       // Render Halaman 3 (Rapor Kepengasuhan & Karakter Asrama)
-      let canvas3 = null;
+      let canvas3: HTMLCanvasElement | null = null;
       if (page3El) {
-        setDownloadProgress("Memproses Halaman 3 (Kepengasuhan & Asrama)...");
+        setDownloadProgress("Memproses Halaman 4 (Kepengasuhan & Asrama)...");
         const clone3 = prepareClone(page3El);
         offscreen.appendChild(clone3);
 
@@ -601,7 +808,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       // Bersihkan offscreen container
       document.body.removeChild(offscreen);
 
-      setDownloadProgress(`Menyusun lembar PDF resmi 3 Bagian ${paper.short}...`);
+      setDownloadProgress(`Menyusun lembar PDF resmi 4 Halaman ${paper.short}...`);
 
       // Susun Dokumen jsPDF sesuai ukuran kertas terpilih
       const pdf = new jsPDF({
@@ -611,21 +818,23 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         compress: true,
       });
 
-      // Tambahkan Halaman 1
-      const imgData1 = canvas1.toDataURL("image/jpeg", 0.95);
-      pdf.addImage(imgData1, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
+      let pageStarted = false;
+      const addHalamanPdf = (canvas: HTMLCanvasElement, label: string) => {
+        const imgData = canvas.toDataURL("image/jpeg", 0.95);
+        if (!pageStarted) {
+          pdf.addImage(imgData, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
+          pageStarted = true;
+        } else {
+          pdf.addPage([paper.widthMm, paper.heightMm], "portrait");
+          pdf.addImage(imgData, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
+        }
+        void label;
+      };
 
-      // Tambahkan Halaman 2
-      pdf.addPage([paper.widthMm, paper.heightMm], "portrait");
-      const imgData2 = canvas2.toDataURL("image/jpeg", 0.95);
-      pdf.addImage(imgData2, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
-
-      // Tambahkan Halaman 3 (Pengasuhan) jika ada
-      if (canvas3) {
-        pdf.addPage([paper.widthMm, paper.heightMm], "portrait");
-        const imgData3 = canvas3.toDataURL("image/jpeg", 0.95);
-        pdf.addImage(imgData3, "JPEG", 0, 0, paper.widthMm, paper.heightMm, undefined, "FAST");
-      }
+      if (canvas0) addHalamanPdf(canvas0, "Halaman Depan");
+      addHalamanPdf(canvas1, "Akademik");
+      addHalamanPdf(canvas2, "Tahfidz");
+      if (canvas3) addHalamanPdf(canvas3, "Kepengasuhan");
 
       // Beri nama file yang rapi sesuai identitas santri
       const cleanSantriName = (santri?.nama || "Santri")
@@ -1048,7 +1257,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </h2>
                 <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">Resmi</span>
               </div>
-              <p style={{ fontSize: "11.5px", opacity: 0.9, margin: "2px 0 0 0" }}>Format 3 Halaman · Kertas: {paper.label}</p>
+              <p style={{ fontSize: "11.5px", opacity: 0.9, margin: "2px 0 0 0" }}>Format 4 Halaman · Kertas: {paper.label}</p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
@@ -1073,7 +1282,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 onClick={handleDirectDownloadPdf}
                 disabled={isDownloading}
                 className="no-print print:hidden flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all active:scale-[0.98] cursor-pointer"
-                title="Langsung mengunduh file PDF rapor 2 halaman ke folder Download perangkat Anda"
+                title="Langsung mengunduh file PDF rapor 4 halaman ke folder Download perangkat Anda"
               >
                 {isDownloading ? (
                   <>
@@ -1122,7 +1331,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               <strong className="text-white">Pilihan Memperoleh Lembar Rapor Resmi:</strong>
               <div className="mt-1 text-white/90 text-[11px] leading-relaxed space-y-1">
                 <p>
-                  • <strong className="text-emerald-300">Unduh Otomatis:</strong> Klik tombol hijau <strong>"Unduh / Simpan PDF"</strong> untuk langsung men-download file PDF 2 halaman ke folder Download HP atau laptop Anda.
+                  • <strong className="text-emerald-300">Unduh Otomatis:</strong> Klik tombol hijau <strong>"Unduh / Simpan PDF"</strong> untuk langsung men-download file PDF 4 halaman ke folder Download HP atau laptop Anda.
                 </p>
                 <p>
                   • <strong className="text-white">Cetak Fisik / Print:</strong> Klik tombol <strong>"Cetak / Print"</strong> untuk mencetak dokumen langsung ke mesin printer kertas.
@@ -1223,7 +1432,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               Sedang Menyiapkan File PDF...
             </h3>
             <p className="text-xs text-slate-600 mt-2 mb-4 leading-relaxed">
-              {downloadProgress || "Memproses lembar rapor resmi 2 halaman..."}
+              {downloadProgress || "Memproses lembar rapor resmi 4 halaman..."}
             </p>
             <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden mb-3">
               <div className="bg-emerald-600 h-full w-3/4 animate-pulse rounded-full" />
@@ -1255,7 +1464,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     Panduan Unduh &amp; Cetak Rapor
                   </h3>
                   <p className="text-[11px] text-slate-500 m-0 mt-0.5">
-                    Dua cara mudah menyimpan rapor resmi 2 halaman
+                    Dua cara mudah menyimpan rapor resmi 4 halaman
                   </p>
                 </div>
               </div>
@@ -1403,6 +1612,19 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           }}
           className="rapor-fit-content print:transform-none print:m-0 print:w-full flex flex-col items-center"
         >
+          {/* ========================================================================= */}
+          {/* HALAMAN DEPAN: KETERANGAN TENTANG DIRI SISWA                             */}
+          {/* ========================================================================= */}
+          <RaporCoverPage
+            biodata={profilSiswa}
+            tanggal={tanggalRaporText}
+            headTitle={headTitle}
+            headName={headName}
+            paper={paper}
+          />
+
+          <div className="page-break my-8 no-print border-b-2 border-dashed border-slate-300 w-[794px] mx-auto print:hidden max-w-full" />
+
           {/* ========================================================================= */}
           {/* HALAMAN 1: RAPOR AKADEMIK (KASYFUD DARAJAT)                               */}
           {/* ========================================================================= */}
@@ -1817,7 +2039,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             }}
           >
             <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
-            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 1: Rapor Akademik (Halaman 1 dari 3)</p>
+            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 1: Rapor Akademik (Halaman 2 dari 4)</p>
           </div>
         </div>
       </div>
@@ -2414,7 +2636,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             }}
           >
             <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
-            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 2: Laporan Capaian Tahfidz &amp; Tilawah Al-Qur'an (Halaman 2 dari 3)</p>
+            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 2: Laporan Capaian Tahfidz &amp; Tilawah Al-Qur'an (Halaman 3 dari 4)</p>
           </div>
         </div>
       </div>
@@ -2807,7 +3029,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             }}
           >
             <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
-            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 3: Rapor Kepengasuhan &amp; Karakter Asrama (Halaman 3 dari 3)</p>
+            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 3: Rapor Kepengasuhan &amp; Karakter Asrama (Halaman 4 dari 4)</p>
           </div>
         </div>
       </div>
