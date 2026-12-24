@@ -202,24 +202,46 @@ export default function RaporWaliKelasPage() {
                   </p>
                 </div>
               </div>
-              <Link 
-                href="/nilai/rekap" 
-                style={{ 
-                  display: "inline-flex", 
-                  alignItems: "center", 
-                  gap: 6, 
-                  fontSize: "12px", 
-                  fontWeight: "bold", 
-                  color: "#1d4ed8", 
-                  background: "white", 
-                  padding: "8px 14px", 
-                  borderRadius: 10, 
-                  border: "1px solid #bfdbfe",
-                  textDecoration: "none"
-                }}
-              >
-                <BarChart3 size={14} /> Lihat Leger Rekap Nilai
-              </Link>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <Link
+                  href="/rapor/identitas-massal"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: "12px",
+                    fontWeight: "bold",
+                    color: "white",
+                    background: "#550000",
+                    padding: "8px 14px",
+                    borderRadius: 10,
+                    border: "1px solid #550000",
+                    textDecoration: "none"
+                  }}
+                >
+                  <Printer size={14} /> Cetak Massal Identitas
+                </Link>
+                <Link 
+                  href="/nilai/rekap" 
+                  style={{ 
+                    display: "inline-flex", 
+                    alignItems: "center", 
+                    gap: 6, 
+                    fontSize: "12px", 
+                    fontWeight: "bold", 
+                    color: "#1d4ed8", 
+                    background: "white", 
+                    padding: "8px 14px", 
+                    borderRadius: 10, 
+                    border: "1px solid #bfdbfe",
+                    textDecoration: "none"
+                  }}
+                >
+                  <BarChart3 size={14} /> Lihat Leger Rekap Nilai
+                </Link>
+              </div>
             </div>
 
             {/* FILTER & SELECTOR CARD */}
