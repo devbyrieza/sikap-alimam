@@ -3015,7 +3015,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             {/* AREA TANDA TANGAN (3 Kolom) + QR CODE RESMI PENGASUHAN */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1.05fr 1.55fr", textAlign: "center", fontSize: "10.5px", gap: "6px", flex: 1, marginRight: "16px", minWidth: 0 }}>
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Orang Tua / Wali</p>
@@ -3024,7 +3024,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap" }}>(__________________)</p>
                   </div>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Kepengasuhan</p>
@@ -3035,7 +3035,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     </p>
                   </div>
                 </div>
-                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "116px", padding: "0 2px" }}>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
                     <p style={{ margin: 0 }}>Sukabumi, {tanggalRaporText}</p>
                     <p style={{ margin: "2px 0 0 0" }}>Musyrif Pembina Asrama</p>
@@ -3048,7 +3048,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </div>
               </div>
 
-              <div style={{ width: "90px", height: "116px", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", textAlign: "center" }}>
+              <div style={{ width: "90px", height: "140px", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", textAlign: "center" }}>
                 <div style={{ padding: "5px", backgroundColor: "white", border: "1px solid #94a3b8", display: "inline-block" }}>
                   <img
                     crossOrigin="anonymous"
