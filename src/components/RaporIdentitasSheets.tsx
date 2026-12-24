@@ -147,6 +147,11 @@ export function RaporSekolahIdentitasPage({
               fontWeight: 600,
               color: "#000000",
               lineHeight: compact ? 1.95 : 2.05,
+              textAlign: "left",
+              width: "100%",
+              maxWidth: "660px",
+              margin: "0 auto",
+              paddingLeft: "2mm",
             }}
           >
             {rows.map((row, index) => (
@@ -203,7 +208,7 @@ export function RaporDataDiriPage({
   ];
 
   const compact = paper.contentHeightMm < 290;
-  const rowPadding = compact ? "2px 0" : "4.5px 0";
+  const rowPadding = compact ? "1.5px 0" : "4.5px 0";
   const rowFontSize = compact ? "14px" : "14.5px";
   const bottomFontSize = compact ? "13px" : "14px";
 
@@ -314,7 +319,7 @@ export function RaporDataDiriPage({
           >
             <p style={{ margin: 0, fontSize: bottomFontSize, fontWeight: 600, color: "#000000" }}>Sukabumi, {tanggal}</p>
             <p style={{ margin: "2px 0 0 0", fontSize: bottomFontSize, fontWeight: 600, color: "#000000" }}>{headTitle}</p>
-            <div style={{ height: "84px" }} />
+            <div style={{ height: "106px" }} />
             <p style={{ margin: 0, fontSize: bottomFontSize, fontWeight: "800", color: "#000000", lineHeight: 1.3 }}>{headName}</p>
           </div>
         </div>
