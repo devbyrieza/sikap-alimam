@@ -315,7 +315,7 @@ export function RaporDataDiriPage({
             <p style={{ margin: 0, fontSize: bottomFontSize, fontWeight: 600, color: "#000000" }}>Sukabumi, {tanggal}</p>
             <p style={{ margin: "2px 0 0 0", fontSize: bottomFontSize, fontWeight: 600, color: "#000000" }}>{headTitle}</p>
             <div style={{ height: "84px" }} />
-            <p style={{ margin: 0, fontSize: bottomFontSize, fontWeight: "800", color: "#000000", textDecoration: "underline", lineHeight: 1.3 }}>{headName}</p>
+            <p style={{ margin: 0, fontSize: bottomFontSize, fontWeight: "800", color: "#000000", lineHeight: 1.3 }}>{headName}</p>
           </div>
         </div>
       </div>
