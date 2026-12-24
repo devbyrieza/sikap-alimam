@@ -441,6 +441,17 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     return found?.nama_latin || raw;
   };
 
+  const getSurahTotalAyat = (surahNameOrNum?: string | number | null): number | null => {
+    const nama = getLatinSurahName(surahNameOrNum);
+    if (!nama) return null;
+    const found = surahData.find(
+      (s) =>
+        String(s.nomor) === String(surahNameOrNum ?? "").trim() ||
+        s.nama_latin.toLowerCase() === nama.toLowerCase()
+    );
+    return found?.total_ayat ?? null;
+  };
+
   const isMultiSurahUjian = (u: any): boolean => {
     const awal = getLatinSurahName(u.surah_nama || u.surah_nomor).toLowerCase();
     const akhir = getLatinSurahName(u.surah_selesai_nama || u.surah_selesai_nomor).toLowerCase();
@@ -476,8 +487,17 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     let materi = "";
     if (u.surah_nama || u.surah_nomor) {
       if (isMultiSurah) {
-        const awalAyat = ayatDari ?? 1;
-        materi = `Surah ${surahAwal}: Ayat ${awalAyat} s.d. Surah ${surahAkhir}${ayatKe !== null ? `: Ayat ${ayatKe}` : ""}`;
+        const awalAyatDari = ayatDari ?? 1;
+        const awalAyatSampai =
+          u.ayat_sampai_surah_awal !== null && u.ayat_sampai_surah_awal !== undefined
+            ? Number(u.ayat_sampai_surah_awal)
+            : (getSurahTotalAyat(u.surah_nama || u.surah_nomor) ?? awalAyatDari);
+        const akhirAyatDari =
+          u.ayat_dari_surah_akhir !== null && u.ayat_dari_surah_akhir !== undefined
+            ? Number(u.ayat_dari_surah_akhir)
+            : 1;
+        const akhirAyatSampai = ayatKe ?? akhirAyatDari;
+        materi = `Surah ${surahAwal}: Ayat ${awalAyatDari} - ${awalAyatSampai} dan Surah ${surahAkhir}: Ayat ${akhirAyatDari} - ${akhirAyatSampai}`;
       } else {
         const cleanSurah = u.surah_nama ? u.surah_nama.replace(/^Surah\s+/i, "") : surahAwal;
         materi = `Surah ${cleanSurah}`;
@@ -566,8 +586,17 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       if (isMultiSurah) {
         const arabAwal = getArabicSurahName(u.surah_nama || u.surah_nomor);
         const arabAkhir = getArabicSurahName(u.surah_selesai_nama || u.surah_selesai_nomor);
-        const awalAyat = ayatDari ?? 1;
-        materiArab = `سورة ${arabAwal}: الآية ${toArabicNum(awalAyat)} إلى سورة ${arabAkhir}${ayatKe !== null ? `: الآية ${toArabicNum(ayatKe)}` : ""}`;
+        const awalAyatDari = ayatDari ?? 1;
+        const awalAyatSampai =
+          u.ayat_sampai_surah_awal !== null && u.ayat_sampai_surah_awal !== undefined
+            ? Number(u.ayat_sampai_surah_awal)
+            : (getSurahTotalAyat(u.surah_nama || u.surah_nomor) ?? awalAyatDari);
+        const akhirAyatDari =
+          u.ayat_dari_surah_akhir !== null && u.ayat_dari_surah_akhir !== undefined
+            ? Number(u.ayat_dari_surah_akhir)
+            : 1;
+        const akhirAyatSampai = ayatKe ?? akhirAyatDari;
+        materiArab = `سورة ${arabAwal}: الآيات ${toArabicNum(awalAyatDari)} - ${toArabicNum(awalAyatSampai)} وسورة ${arabAkhir}: الآيات ${toArabicNum(akhirAyatDari)} - ${toArabicNum(akhirAyatSampai)}`;
       } else {
         const arabSurah = getArabicSurahName(u.surah_nama || u.surah_nomor);
         materiArab = `سورة ${arabSurah}`;
@@ -613,8 +642,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     return { jenisArab, materiArab, halTextArab, halValue };
   };
 
-  // Ujian Halaqoh sesuai mode rapor: PTS = pra-target, PAS = target
-  const jenisUjianHalaqoh = isRaporAkhir ? "ujian_target" : "ujian_pra_target";
+  // Rapor Tahfidz menampilkan hasil Ujian Pra-Target (Ujian Target belum tentu terlaksana)
+  const jenisUjianHalaqoh = "ujian_pra_target";
   const ujianHalaqoh = (ujian_tahfidz || []).filter((u: any) => u.jenis_ujian === jenisUjianHalaqoh);
   let sikapGrade = "-";
   if (ujianHalaqoh.length > 0) {

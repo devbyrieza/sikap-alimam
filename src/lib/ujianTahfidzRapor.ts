@@ -84,6 +84,8 @@ export function mergeUjianTahfidzSegments<T extends Record<string, any>>(rows: T
       surah_selesai_nama: last.surah_selesai_nama || last.surah_nama || null,
       ayat_dari: first.ayat_dari ?? null,
       ayat_ke: last.ayat_ke ?? null,
+      ayat_sampai_surah_awal: first.ayat_ke ?? null,
+      ayat_dari_surah_akhir: last.ayat_dari ?? null,
       jumlah_halaman: pages ?? first.jumlah_halaman ?? null,
       nilai_bacaan: avg("nilai_bacaan"),
       nilai_kelancaran: avg("nilai_kelancaran"),
