@@ -467,6 +467,8 @@ export async function GET(req: NextRequest) {
       },
       spp: sppInfo,
       is_locked: false,
+    }, {
+      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" },
     });
   } catch (error: any) {
     console.error("Error in /api/wali/tahfidz:", error);

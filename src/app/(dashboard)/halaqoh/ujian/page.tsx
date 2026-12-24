@@ -256,6 +256,12 @@ interface UjianRecord {
   pegawai: { nama_lengkap: string };
 }
 
+function notifyRaporRefresh() {
+  try {
+    localStorage.setItem("sikap-halaqoh-update", String(Date.now()));
+  } catch {}
+}
+
 export default function UjianTahfidzPage() {
   const [allSantri, setAllSantri] = useState<Santri[]>([]);
   const [history, setHistory] = useState<UjianRecord[]>([]);
@@ -295,7 +301,7 @@ export default function UjianTahfidzPage() {
     try {
       const [kRes, uRes, qRes] = await Promise.all([
         fetch("/api/halaqoh/kelompok"),
-        fetch("/api/halaqoh/ujian"),
+        fetch("/api/halaqoh/ujian", { cache: "no-store" }),
         fetch("/api/quran/surah"),
       ]);
       const kData = await kRes.json();
@@ -471,6 +477,7 @@ export default function UjianTahfidzPage() {
       setSelectedSantriId("");
       setCatatan("");
       await fetchData();
+      notifyRaporRefresh();
     } catch (e: any) {
       setError(e.message || "Terjadi kesalahan");
     } finally {
@@ -522,6 +529,7 @@ export default function UjianTahfidzPage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Gagal menghapus riwayat ujian");
       setHistory((prev) => prev.filter((item) => item.id !== row.id));
+      notifyRaporRefresh();
       setHistoryNotice(`Riwayat ujian ${nama} berhasil dihapus.`);
       setTimeout(() => setHistoryNotice(null), 4000);
     } catch (e: any) {

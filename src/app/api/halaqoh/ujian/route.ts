@@ -211,7 +211,9 @@ export async function POST(request: Request) {
         }
       });
 
-      return NextResponse.json(data);
+    return NextResponse.json(data, {
+      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" },
+    });
     }
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });

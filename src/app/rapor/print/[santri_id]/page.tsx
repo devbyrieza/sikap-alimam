@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { Loader2, Lock, ArrowLeft, MessageCircle, AlertTriangle } from "lucide-react";
 import RaporOfficialSheet from "@/components/RaporOfficialSheet";
@@ -16,25 +16,49 @@ export default function CetakRaporPage() {
   
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const requestSeqRef = useRef(0);
+
+  const fetchData = useCallback(async (silent = false) => {
+    if (!santriId) return;
+    const seq = ++requestSeqRef.current;
+    if (!silent) setLoading(true);
+    try {
+      const modeQuery = mode ? `&mode=${encodeURIComponent(mode)}` : "";
+      const res = await fetch(
+        `/api/rapor/cetak?santri_id=${encodeURIComponent(santriId)}&semester=${encodeURIComponent(semester)}&tahun_ajaran=${encodeURIComponent(tahun_ajaran)}${modeQuery}&_=${Date.now()}`,
+        { cache: "no-store", headers: { "Pragma": "no-cache", "Cache-Control": "no-cache" } },
+      );
+      const json = await res.json();
+      if (seq === requestSeqRef.current) setData(json);
+    } catch (error) {
+      console.error("Failed to fetch rapor data", error);
+    } finally {
+      if (seq === requestSeqRef.current) setLoading(false);
+    }
+  }, [santriId, semester, tahun_ajaran, mode]);
 
   useEffect(() => {
-    if (!santriId) return;
+    fetchData();
 
-    const fetchData = async () => {
-      try {
-        const modeQuery = mode ? `&mode=${encodeURIComponent(mode)}` : "";
-        const res = await fetch(`/api/rapor/cetak?santri_id=${santriId}&semester=${semester}&tahun_ajaran=${encodeURIComponent(tahun_ajaran)}${modeQuery}`);
-        const json = await res.json();
-        setData(json);
-      } catch (error) {
-        console.error("Failed to fetch rapor data", error);
-      } finally {
-        setLoading(false);
-      }
+    const refresh = () => fetchData(true);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") fetchData(true);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (!event.key || event.key === "sikap-halaqoh-update") fetchData(true);
     };
 
-    fetchData();
-  }, [santriId, semester, tahun_ajaran, mode]);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [fetchData]);
 
   if (loading) {
     return (

@@ -784,6 +784,8 @@ export async function GET(req: NextRequest) {
         kelas_nama: kelas.nama,
         jenjang: kelas.jenjang,
       }),
+    }, {
+      headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" },
     });
   } catch (error) {
     console.error("Error generating cetak rapor:", error);
