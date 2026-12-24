@@ -106,6 +106,7 @@ export async function POST(request: Request) {
       surah_selesai_nama,
       ayat_dari,
       ayat_ke,
+      rentang_bersambung,
       jumlah_halaman,
       nilai_bacaan,
       nilai_kelancaran,
@@ -136,6 +137,7 @@ export async function POST(request: Request) {
 
     let final_ayat_dari = ayat_dari ? Number(ayat_dari) : null;
     let final_ayat_ke = ayat_ke ? Number(ayat_ke) : null;
+    const final_rentang_bersambung = rentang_bersambung !== false;
     const isMultiSurah =
       (surah_selesai_nomor && surah_nomor && Number(surah_selesai_nomor) !== Number(surah_nomor)) ||
       (surah_selesai_nama &&
@@ -173,6 +175,7 @@ export async function POST(request: Request) {
           surah_selesai_nama,
           ayat_dari: final_ayat_dari,
           ayat_ke: final_ayat_ke,
+          rentang_bersambung: final_rentang_bersambung,
           jumlah_halaman: jumlah_halaman ? Number(jumlah_halaman) : null,
           nilai_bacaan: Number(nilai_bacaan),
           nilai_kelancaran: Number(nilai_kelancaran || 0),
@@ -197,6 +200,7 @@ export async function POST(request: Request) {
           surah_selesai_nama,
           ayat_dari: final_ayat_dari,
           ayat_ke: final_ayat_ke,
+          rentang_bersambung: final_rentang_bersambung,
           jumlah_halaman: jumlah_halaman ? Number(jumlah_halaman) : null,
           nilai_bacaan: Number(nilai_bacaan),
           nilai_kelancaran: Number(nilai_kelancaran || 0),

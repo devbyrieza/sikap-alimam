@@ -147,7 +147,8 @@ export function calculateHalaman(
   surahNomor: number,
   ayatDari: number,
   ayatKe: number,
-  surahSelesaiNomor?: number
+  surahSelesaiNomor?: number,
+  rentangBersambung: boolean = true
 ): number {
   if (!surahSelesaiNomor || surahSelesaiNomor === surahNomor) {
     const surah = getSurahByNomor(surahNomor);
@@ -173,13 +174,15 @@ export function calculateHalaman(
     totalHalaman += (Math.max(0, sisaAyat) / firstSurah.total_ayat) * rangePages;
   }
 
-  for (let i = surahNomor + 1; i < surahSelesaiNomor; i++) {
-    const midSurah = getSurahByNomor(i);
-    const nextMid = getSurahByNomor(i + 1);
-    if (midSurah) {
-      const halEnd = nextMid ? nextMid.halaman_mulai - 1 : 604;
-      const halStart = midSurah.halaman_mulai;
-      totalHalaman += (halEnd - halStart + 1);
+  if (rentangBersambung) {
+    for (let i = surahNomor + 1; i < surahSelesaiNomor; i++) {
+      const midSurah = getSurahByNomor(i);
+      const nextMid = getSurahByNomor(i + 1);
+      if (midSurah) {
+        const halEnd = nextMid ? nextMid.halaman_mulai - 1 : 604;
+        const halStart = midSurah.halaman_mulai;
+        totalHalaman += (halEnd - halStart + 1);
+      }
     }
   }
 
@@ -236,6 +239,7 @@ export const JUZ_DATA = [
  */
 export function detectJuzFromUjian(u: any): number | null {
   if (u.juz && Number(u.juz) > 0) return Number(u.juz);
+  const bersambung = u.rentang_bersambung !== false;
 
   const catatan = (u.catatan || "").toLowerCase();
   for (let j = 1; j <= 30; j++) {
@@ -248,21 +252,21 @@ export function detectJuzFromUjian(u: any): number | null {
   const sSelesai = Number(u.surah_selesai_nomor) || sMulai;
 
   for (const j of JUZ_DATA) {
-    if (sMulai === j.surah_mulai && sSelesai === j.surah_selesai) {
+    if (bersambung && sMulai === j.surah_mulai && sSelesai === j.surah_selesai) {
       return j.juz;
     }
   }
 
   // Khusus Juz 28 (Surah 58 Al-Mujadilah)
-  if (sMulai === 58 && (sSelesai === 66 || (u.jumlah_halaman && Number(u.jumlah_halaman) >= 15))) {
+  if (bersambung && sMulai === 58 && (sSelesai === 66 || (u.jumlah_halaman && Number(u.jumlah_halaman) >= 15))) {
     return 28;
   }
   // Khusus Juz 29 (Surah 67 Al-Mulk)
-  if (sMulai === 67 && (sSelesai === 77 || (u.jumlah_halaman && Number(u.jumlah_halaman) >= 15))) {
+  if (bersambung && sMulai === 67 && (sSelesai === 77 || (u.jumlah_halaman && Number(u.jumlah_halaman) >= 15))) {
     return 29;
   }
   // Khusus Juz 30 (Surah 78 An-Naba)
-  if (sMulai === 78 && (sSelesai === 114 || (u.jumlah_halaman && Number(u.jumlah_halaman) >= 15))) {
+  if (bersambung && sMulai === 78 && (sSelesai === 114 || (u.jumlah_halaman && Number(u.jumlah_halaman) >= 15))) {
     return 30;
   }
 
@@ -409,9 +413,12 @@ export function getRentangSurahTahfidz(u: any): RentangSurahTahfidz {
     Math.min(endAyat, lastStartRaw && lastStartRaw > 0 ? lastStartRaw : 1)
   );
 
-  const antara = surahData
-    .filter((s) => s.nomor > awal.nomor && s.nomor < akhir.nomor)
-    .sort((a, b) => a.nomor - b.nomor);
+  const bersambung = u?.rentang_bersambung !== false;
+  const antara = bersambung
+    ? surahData
+        .filter((s) => s.nomor > awal.nomor && s.nomor < akhir.nomor)
+        .sort((a, b) => a.nomor - b.nomor)
+    : [];
 
   const rincian: RentangSurahItem[] = [
     {
@@ -460,12 +467,14 @@ export function getRentangSurahTahfidz(u: any): RentangSurahTahfidz {
     rincian,
     teksIndo: `Surah ${awal.nama_latin}: Ayat ${startAyat} - ${firstEnd} s.d. Surah ${akhir.nama_latin}: Ayat ${lastStart} - ${endAyat}${keteranganIndo}`,
     teksArab: `سورة ${awal.nama_arab}: الآيات ${keAngkaArab(startAyat)} - ${keAngkaArab(firstEnd)} إلى سورة ${akhir.nama_arab}: الآيات ${keAngkaArab(lastStart)} - ${keAngkaArab(endAyat)}${keteranganArab}`,
-    catatanIndo:
-      jumlahSurahAntara > 0
+    catatanIndo: !bersambung
+      ? "Rentang tidak bersambung — hanya surah awal dan akhir yang dihitung."
+      : jumlahSurahAntara > 0
         ? `Rentang bersambung — ${jumlahSurahAntara} surah di antara keduanya ikut dihitung.`
         : "Rentang bersambung antar surah.",
-    catatanArab:
-      jumlahSurahAntara > 0
+    catatanArab: !bersambung
+      ? "نطاق غير متصل — لا تُحسب السور الواقعة بينهما."
+      : jumlahSurahAntara > 0
         ? `نطاق متصل — ${keAngkaArab(jumlahSurahAntara)} سور بينهما محسوبة.`
         : "نطاق متصل بين السورتين.",
   };
@@ -520,7 +529,13 @@ export function formatMateriUjianTahfidz(u: any) {
     displayTitle = rentang.teksIndo;
     displayAyat = "";
     if (!halValue && u.surah_nomor && u.surah_selesai_nomor && ayatDari && ayatKe) {
-      halValue = calculateHalaman(Number(u.surah_nomor), ayatDari, ayatKe, Number(u.surah_selesai_nomor));
+      halValue = calculateHalaman(
+        Number(u.surah_nomor),
+        ayatDari,
+        ayatKe,
+        Number(u.surah_selesai_nomor),
+        u.rentang_bersambung !== false
+      );
     }
   } else if (isYusuf) {
     displayTitle = "Surah Yusuf";

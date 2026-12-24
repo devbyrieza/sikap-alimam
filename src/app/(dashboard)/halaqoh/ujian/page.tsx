@@ -244,6 +244,7 @@ interface UjianRecord {
   surah_selesai_nama?: string;
   ayat_dari?: number;
   ayat_ke?: number;
+  rentang_bersambung?: boolean;
   jumlah_halaman?: number;
   nilai_bacaan: number;
   nilai_kelancaran?: number;
@@ -273,6 +274,7 @@ export default function UjianTahfidzPage() {
   const [selectedSurahAkhir, setSelectedSurahAkhir] = useState<Surah | null>(null);
   const [ayatDari, setAyatDari] = useState(1);
   const [ayatKe, setAyatKe] = useState(10);
+  const [rentangBersambung, setRentangBersambung] = useState(true);
   const [jumlahHalaman, setJumlahHalaman] = useState(2);
   const [nilaiBacaan, setNilaiBacaan] = useState(90);
   const [nilaiKelancaran, setNilaiKelancaran] = useState(90);
@@ -323,9 +325,9 @@ export default function UjianTahfidzPage() {
     const bedaSurah = Boolean(selectedSurahAkhir && selectedSurahAkhir.nomor !== selectedSurah.nomor);
     const k = bedaSurah ? Math.max(1, ayatKe || 1) : Math.max(d, ayatKe || d);
     const akhirNomor = selectedSurahAkhir ? selectedSurahAkhir.nomor : undefined;
-    const calc = calculateHalaman(selectedSurah.nomor, d, k, akhirNomor);
+    const calc = calculateHalaman(selectedSurah.nomor, d, k, akhirNomor, rentangBersambung);
     if (calc > 0) setJumlahHalaman(calc);
-  }, [selectedSurah, selectedSurahAkhir, ayatDari, ayatKe]);
+  }, [selectedSurah, selectedSurahAkhir, ayatDari, ayatKe, rentangBersambung]);
 
   useEffect(() => {
     if (!selectedSurah) return;
@@ -350,6 +352,7 @@ export default function UjianTahfidzPage() {
         surah_selesai_nama: surahTerakhir?.nama_latin,
         ayat_dari: ayatDari,
         ayat_ke: ayatKe,
+        rentang_bersambung: rentangBersambung,
       })
     : null;
   const filteredSantri = allSantri.filter(s =>
@@ -444,6 +447,7 @@ export default function UjianTahfidzPage() {
         surah_selesai_nama: selectedSurahAkhir?.nama_latin,
         ayat_dari: finalAyatDari,
         ayat_ke: finalAyatKe,
+        rentang_bersambung: rentangBersambung,
         jumlah_halaman: jumlahHalaman,
         nilai_bacaan: nilaiBacaan,
         nilai_kelancaran: nilaiKelancaran,
@@ -484,6 +488,7 @@ export default function UjianTahfidzPage() {
     if (row.catatan) setCatatan(row.catatan || "");
     if (row.juz) setJuz(row.juz);
     if (row.jumlah_halaman) setJumlahHalaman(row.jumlah_halaman);
+    setRentangBersambung(row.rentang_bersambung !== false);
 
     if (row.surah_nomor) {
       const sFound = surahList.find(s => s.nomor === row.surah_nomor);
@@ -745,6 +750,39 @@ export default function UjianTahfidzPage() {
               )}
             </div>
 
+            {selectedSurah && bedaSurah && jenisUjian !== "ujian_itqon" && (
+              <div style={{ background: rentangBersambung ? "#fff7ed" : "#f0fdf4", border: `1.5px solid ${rentangBersambung ? "#fed7aa" : "#bbf7d0"}`, borderRadius: 16, padding: "14px 16px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: "#550000", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                    Mode Rentang Surah
+                  </div>
+                  <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.5 }}>
+                    {rentangBersambung
+                      ? "Surah di antara surah awal dan akhir ikut dihitung (rentang bersambung)."
+                      : "Hanya surah awal dan surah akhir yang dihitung; surah di antaranya dilewati."}
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }} role="group" aria-label="Mode rentang surah">
+                  <button
+                    type="button"
+                    aria-pressed={rentangBersambung}
+                    onClick={() => setRentangBersambung(true)}
+                    style={{ padding: "9px 14px", borderRadius: 10, border: rentangBersambung ? "1.5px solid transparent" : "1.5px solid #cbd5e1", background: rentangBersambung ? "#550000" : "white", color: rentangBersambung ? "white" : "#475569", fontSize: 12, fontWeight: 800, cursor: "pointer" }}
+                  >
+                    Bersambung
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!rentangBersambung}
+                    onClick={() => setRentangBersambung(false)}
+                    style={{ padding: "9px 14px", borderRadius: 10, border: !rentangBersambung ? "1.5px solid transparent" : "1.5px solid #cbd5e1", background: !rentangBersambung ? "#550000" : "white", color: !rentangBersambung ? "white" : "#475569", fontSize: 12, fontWeight: 800, cursor: "pointer" }}
+                  >
+                    Tidak Bersambung
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Ayat Dari & Sampai */}
             {selectedSurah && jenisUjian !== "ujian_itqon" && (
               bedaSurah && surahTerakhir ? (
@@ -917,7 +955,7 @@ export default function UjianTahfidzPage() {
             {/* Info rentang surah bersambung */}
             {selectedSurah && jenisUjian !== "ujian_itqon" && bedaSurah && rentangPreview?.multiSurah && (
               <div style={{ background: "#eff6ff", border: "1.5px solid #bfdbfe", borderRadius: 14, padding: "12px 14px", fontSize: 12, color: "#1e3a8a", lineHeight: 1.5 }}>
-                <div style={{ fontWeight: 800, marginBottom: 4 }}>Rentang Surah Bersambung</div>
+                <div style={{ fontWeight: 800, marginBottom: 4 }}>{rentangBersambung ? "Rentang Surah Bersambung" : "Rentang Surah Tidak Bersambung"}</div>
                 <div>{rentangPreview.catatanIndo}</div>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
                   {rentangPreview.rincian.map((item, idx) => {

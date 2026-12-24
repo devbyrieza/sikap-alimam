@@ -55,7 +55,8 @@ export function mergeUjianTahfidzSegments<T extends Record<string, any>>(rows: T
 
     let pages: number | null = null;
     if (startNomor && endNomor && startAyat && endAyat) {
-      const calc = calculateHalaman(startNomor, startAyat, endAyat, endNomor);
+      const rentangBersambung = sorted.every((item) => item.rentang_bersambung !== false);
+      const calc = calculateHalaman(startNomor, startAyat, endAyat, endNomor, rentangBersambung);
       if (calc > 0) pages = Math.round(calc * 10) / 10;
     }
     if (!pages) {
@@ -84,6 +85,7 @@ export function mergeUjianTahfidzSegments<T extends Record<string, any>>(rows: T
       surah_selesai_nama: last.surah_selesai_nama || last.surah_nama || null,
       ayat_dari: first.ayat_dari ?? null,
       ayat_ke: last.ayat_ke ?? null,
+      rentang_bersambung: sorted.every((item) => item.rentang_bersambung !== false),
       ayat_sampai_surah_awal: first.ayat_ke ?? null,
       ayat_dari_surah_akhir: last.ayat_dari ?? null,
       jumlah_halaman: pages ?? first.jumlah_halaman ?? null,

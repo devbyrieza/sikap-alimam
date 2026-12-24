@@ -527,7 +527,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       }
       if (!eNomor) eNomor = sNomor;
       if (sNomor > 0) {
-        halValue = calculateHalaman(sNomor, ayatDari, ayatKe, eNomor > 0 ? eNomor : undefined);
+        halValue = calculateHalaman(sNomor, ayatDari, ayatKe, eNomor > 0 ? eNomor : undefined, u.rentang_bersambung !== false);
       }
     }
 
@@ -614,7 +614,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       }
       if (!eNomor) eNomor = sNomor;
       if (sNomor > 0) {
-        halValue = calculateHalaman(sNomor, ayatDari, ayatKe, eNomor > 0 ? eNomor : undefined);
+        halValue = calculateHalaman(sNomor, ayatDari, ayatKe, eNomor > 0 ? eNomor : undefined, u.rentang_bersambung !== false);
       }
     }
 

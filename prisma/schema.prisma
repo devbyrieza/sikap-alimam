@@ -422,6 +422,7 @@ model UjianTahfidz {
     surah_selesai_nama String?
   ayat_dari       Int?
   ayat_ke         Int?
+  rentang_bersambung Boolean @default(true)
   jumlah_halaman  Float?
   nilai_bacaan    Float
   nilai_kelancaran Float   @default(0)

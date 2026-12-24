@@ -602,7 +602,7 @@ export async function GET(req: NextRequest) {
     const seenUjian = new Set<string>();
     const ujian_tahfidz: typeof raw_ujian_tahfidz = [];
     for (const u of ujianTahfidzMerged) {
-      const key = `${u.jenis_ujian}_${u.juz || "nojuz"}_${u.surah_nama || "nosurah"}`;
+      const key = `${u.jenis_ujian}_${u.juz || "nojuz"}_${u.surah_nama || "nosurah"}_${u.surah_selesai_nama || "nosurah"}_${u.rentang_bersambung === false ? "pisah" : "sambung"}`;
       if (!seenUjian.has(key)) {
         seenUjian.add(key);
         ujian_tahfidz.push(u);

@@ -320,6 +320,7 @@ export async function GET(req: NextRequest) {
         surah_selesai_nama: u.surah_selesai_nama,
         ayat_dari: u.ayat_dari,
         ayat_ke: u.ayat_ke,
+        rentang_bersambung: u.rentang_bersambung !== false,
         ayat_text: formatted.displayAyat,
         jumlah_halaman: formatted.halValue,
         nilai_bacaan: u.nilai_bacaan,
