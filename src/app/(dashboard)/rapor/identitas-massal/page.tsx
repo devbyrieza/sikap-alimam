@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -79,6 +79,8 @@ export default function IdentitasMassalPage() {
   const [lembar, setLembar] = useState<LembarMode>("semua");
   const [jenjang, setJenjang] = useState<JenjangFilter>("semua");
   const [paperKey, setPaperKey] = useState<IdentityPaperKey>("F4");
+  const [previewScale, setPreviewScale] = useState(1);
+  const stackWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,6 +139,24 @@ export default function IdentitasMassalPage() {
 
   const totalHalaman = halamanSekolah.length + halamanDataDiri.length;
 
+  useEffect(() => {
+    const updateScale = () => {
+      const available =
+        stackWrapRef.current?.clientWidth ||
+        (typeof window !== "undefined" ? Math.max(280, window.innerWidth - 32) : 960);
+      setPreviewScale(Math.min(1, Math.max(0.3, Number((available / 794).toFixed(3)))));
+    };
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    const t1 = setTimeout(updateScale, 150);
+    const t2 = setTimeout(updateScale, 600);
+    return () => {
+      window.removeEventListener("resize", updateScale);
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [loading, totalHalaman, paperKey]);
+
   const handlePrint = async () => {
     if (document.fonts?.ready) {
       await document.fonts.ready.catch(() => {});
@@ -191,9 +211,14 @@ export default function IdentitasMassalPage() {
         margin: 0 !important;
         min-height: 0 !important;
       }
+      .identitas-stack-wrap {
+        max-width: none !important;
+        overflow: visible !important;
+      }
       .identitas-print-stack {
         display: block !important;
         gap: 0 !important;
+        zoom: 1 !important;
       }
       .rapor-page.identitas-page {
         width: 100% !important;
@@ -424,13 +449,19 @@ export default function IdentitasMassalPage() {
         </div>
       ) : (
         <div
+          ref={stackWrapRef}
+          className="identitas-stack-wrap"
+          style={{ width: "100%", maxWidth: "960px", margin: "0 auto", overflowX: "hidden" }}
+        >
+        <div
           className="identitas-print-stack"
           style={{
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
             gap: "24px",
-          }}
+            zoom: previewScale,
+          } as CSSProperties}
         >
           {halamanSekolah.map((item, index) => (
             <RaporSekolahIdentitasPage
@@ -454,6 +485,7 @@ export default function IdentitasMassalPage() {
               />
             );
           })}
+        </div>
         </div>
       )}
 

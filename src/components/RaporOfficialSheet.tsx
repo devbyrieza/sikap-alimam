@@ -680,7 +680,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         return;
       }
 
-      setDownloadProgress("Memproses Halaman 2 (Akademik)...");
+      setDownloadProgress("Memproses Halaman Akademik...");
 
       const cloneHeight = Math.round(794 * (paper.heightMm / paper.widthMm));
       // Container off-screen untuk rendering presisi kertas terpilih tanpa terpengaruh zoom/skala layar HP
@@ -692,6 +692,54 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       offscreen.style.zIndex = "-9999";
       offscreen.style.backgroundColor = "#ffffff";
       document.body.appendChild(offscreen);
+
+      const normalizeCloneColors = (root: HTMLElement) => {
+        const colorProps = [
+          "color",
+          "backgroundColor",
+          "borderTopColor",
+          "borderRightColor",
+          "borderBottomColor",
+          "borderLeftColor",
+          "outlineColor",
+          "textDecorationColor",
+          "columnRuleColor",
+          "caretColor",
+          "fill",
+          "stroke",
+        ];
+        const canvas = document.createElement("canvas");
+        canvas.width = 1;
+        canvas.height = 1;
+        const ctx = canvas.getContext("2d");
+        const cache = new Map<string, string>();
+
+        const toRgb = (value: string) => {
+          if (cache.has(value)) return cache.get(value)!;
+          let result = value;
+          if (ctx) {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.fillStyle = "#000000";
+            ctx.fillStyle = value;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+            result = `rgba(${r}, ${g}, ${b}, ${Number((a / 255).toFixed(3))})`;
+          }
+          cache.set(value, result);
+          return result;
+        };
+
+        const nodes: HTMLElement[] = [root, ...Array.from(root.querySelectorAll<HTMLElement>("*"))];
+        for (const el of nodes) {
+          const computed = window.getComputedStyle(el);
+          for (const prop of colorProps) {
+            const value = computed[prop as keyof CSSStyleDeclaration] as string;
+            if (value && /(?:lab|oklch|oklab|color)\(/.test(value)) {
+              el.style.setProperty(prop, toRgb(value));
+            }
+          }
+        }
+      };
 
       const prepareClone = (original: HTMLElement) => {
         const clone = original.cloneNode(true) as HTMLElement;
@@ -743,6 +791,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         setDownloadProgress("Memproses Halaman Identitas Sekolah...");
         const cloneSekolah = prepareClone(sekolahPageEl);
         offscreen.appendChild(cloneSekolah);
+        normalizeCloneColors(cloneSekolah);
 
         const imgsSekolah = Array.from(cloneSekolah.querySelectorAll("img"));
         await Promise.all(
@@ -775,6 +824,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         setDownloadProgress("Memproses Halaman Depan (Data Diri)...");
         const clone0 = prepareClone(page0El);
         offscreen.appendChild(clone0);
+        normalizeCloneColors(clone0);
 
         const imgs0 = Array.from(clone0.querySelectorAll("img"));
         await Promise.all(
@@ -804,6 +854,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       // Render Halaman 1
       const clone1 = prepareClone(page1El);
       offscreen.appendChild(clone1);
+      normalizeCloneColors(clone1);
 
       // Tunggu gambar di halaman 1 selesai termuat
       const imgs1 = Array.from(clone1.querySelectorAll("img"));
@@ -829,11 +880,12 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       });
 
       offscreen.removeChild(clone1);
-      setDownloadProgress("Memproses Halaman 3 (Tahfidz)...");
+      setDownloadProgress("Memproses Halaman Tahfidz...");
 
       // Render Halaman 2
       const clone2 = prepareClone(page2El);
       offscreen.appendChild(clone2);
+      normalizeCloneColors(clone2);
 
       const imgs2 = Array.from(clone2.querySelectorAll("img"));
       await Promise.all(
@@ -862,9 +914,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       // Render Halaman 3 (Rapor Kepengasuhan & Karakter Asrama)
       let canvas3: HTMLCanvasElement | null = null;
       if (page3El) {
-        setDownloadProgress("Memproses Halaman 4 (Kepengasuhan & Asrama)...");
+        setDownloadProgress("Memproses Halaman Kepengasuhan & Asrama...");
         const clone3 = prepareClone(page3El);
         offscreen.appendChild(clone3);
+        normalizeCloneColors(clone3);
 
         const imgs3 = Array.from(clone3.querySelectorAll("img"));
         await Promise.all(
@@ -1351,7 +1404,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </h2>
                 <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">Resmi</span>
               </div>
-              <p style={{ fontSize: "11.5px", opacity: 0.9, margin: "2px 0 0 0" }}>Format 4 Halaman · Kertas: {paper.label}</p>
+              <p style={{ fontSize: "11.5px", opacity: 0.9, margin: "2px 0 0 0" }}>Format {halamanRapor.total} Halaman · Kertas: {paper.label}</p>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
@@ -1376,7 +1429,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 onClick={handleDirectDownloadPdf}
                 disabled={isDownloading}
                 className="no-print print:hidden flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all active:scale-[0.98] cursor-pointer"
-                title="Langsung mengunduh file PDF rapor 4 halaman ke folder Download perangkat Anda"
+                title={`Langsung mengunduh file PDF rapor ${halamanRapor.total} halaman ke folder Download perangkat Anda`}
               >
                 {isDownloading ? (
                   <>
@@ -1425,7 +1478,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               <strong className="text-white">Pilihan Memperoleh Lembar Rapor Resmi:</strong>
               <div className="mt-1 text-white/90 text-[11px] leading-relaxed space-y-1">
                 <p>
-                  • <strong className="text-emerald-300">Unduh Otomatis:</strong> Klik tombol hijau <strong>"Unduh / Simpan PDF"</strong> untuk langsung men-download file PDF 4 halaman ke folder Download HP atau laptop Anda.
+                  •                   <strong className="text-emerald-300">Unduh Otomatis:</strong> Klik tombol hijau <strong>"Unduh / Simpan PDF"</strong> untuk langsung men-download file PDF {halamanRapor.total} halaman ke folder Download HP atau laptop Anda.
                 </p>
                 <p>
                   • <strong className="text-white">Cetak Fisik / Print:</strong> Klik tombol <strong>"Cetak / Print"</strong> untuk mencetak dokumen langsung ke mesin printer kertas.
@@ -1526,7 +1579,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               Sedang Menyiapkan File PDF...
             </h3>
             <p className="text-xs text-slate-600 mt-2 mb-4 leading-relaxed">
-              {downloadProgress || "Memproses lembar rapor resmi 4 halaman..."}
+              {downloadProgress || `Memproses lembar rapor resmi ${halamanRapor.total} halaman...`}
             </p>
             <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden mb-3">
               <div className="bg-emerald-600 h-full w-3/4 animate-pulse rounded-full" />
@@ -1558,7 +1611,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     Panduan Unduh &amp; Cetak Rapor
                   </h3>
                   <p className="text-[11px] text-slate-500 m-0 mt-0.5">
-                    Dua cara mudah menyimpan rapor resmi 4 halaman
+                    Dua cara mudah menyimpan rapor resmi {halamanRapor.total} halaman
                   </p>
                 </div>
               </div>
