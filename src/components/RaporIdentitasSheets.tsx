@@ -140,23 +140,25 @@ export function RaporSekolahIdentitasPage({
           />
           <div
             style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: compact ? "15px" : "20px",
+              display: "grid",
+              gridTemplateColumns: "max-content 10px minmax(0, 1fr)",
+              columnGap: compact ? "6px" : "8px",
+              rowGap: compact ? "15px" : "20px",
               fontSize: compact ? "16.5px" : "19px",
               fontWeight: 600,
               color: "#000000",
               lineHeight: compact ? 1.95 : 2.05,
               textAlign: "left",
               width: "100%",
-              maxWidth: "660px",
+              maxWidth: "700px",
               margin: "0 auto",
-              paddingLeft: "2mm",
             }}
           >
             {rows.map((row, index) => (
-              <div key={`${row.label}-${index}`}>
-                {row.label} : {row.value}
+              <div key={`${row.label}-${index}`} style={{ display: "contents" }}>
+                <span style={{ whiteSpace: "nowrap" }}>{row.label}</span>
+                <span>:</span>
+                <span>{row.value}</span>
               </div>
             ))}
           </div>
