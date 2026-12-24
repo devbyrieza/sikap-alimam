@@ -160,11 +160,30 @@ export default function IdentitasMassalPage() {
         padding: 0 !important;
         background: #ffffff !important;
       }
-      .no-print {
+      .no-print,
+      .app-sidebar,
+      .sidebar-nav,
+      .sidebar-scroll-menu,
+      nav,
+      header,
+      aside {
         display: none !important;
         visibility: hidden !important;
         height: 0 !important;
         width: 0 !important;
+      }
+      .app-layout {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+      }
+      .app-content {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        background: #ffffff !important;
       }
       .identitas-print-root {
         background: #ffffff !important;

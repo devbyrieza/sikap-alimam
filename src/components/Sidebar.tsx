@@ -20,6 +20,7 @@ import {
   FileSpreadsheet,
   FileText,
   HeartHandshake,
+  IdCard,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -112,6 +113,12 @@ const NAV: NavItem[] = [
     label: "Hub Wali Kelas",
     icon: Users,
     roles: ["wali_kelas", "kepala_kurikulum", "kadiv_kurikulum", "kepala_sekolah", "admin_super", "mudir"],
+  },
+  {
+    href: "/rapor/identitas-massal",
+    label: "Cetak Identitas Rapor",
+    icon: IdCard,
+    roles: ["kepala_kurikulum", "kadiv_kurikulum", "kepala_sekolah", "admin_super", "mudir", "admin_rapor"],
   },
   {
     href: "/halaqoh",
