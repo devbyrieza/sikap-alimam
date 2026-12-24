@@ -991,6 +991,7 @@ function LockedPanel({
 
 function TabRapor({ printId, cetakData, cetakError }: { printId: string; cetakData: any; cetakError: boolean }) {
   const isRaporAkhirView = cetakData?.rapor_mode === "akhir";
+  const semesterRaporView = cetakData?.santri?.semester?.includes("Genap") ? "Genap" : "Ganjil";
   const printHref = `/rapor/print/${printId}${cetakData?.rapor_mode_detail ? `?mode=${cetakData.rapor_mode_detail}` : ""}`;
   const [mobileFit, setMobileFit] = useState(true);
   const fitContainerRef = useRef<HTMLDivElement>(null);
@@ -1078,7 +1079,7 @@ function TabRapor({ printId, cetakData, cetakError }: { printId: string; cetakDa
           </div>
           <div>
             <h2 className="text-base font-extrabold text-slate-800 sm:text-lg">Rapor Hasil Belajar Santri (Kasyfud Darajat)</h2>
-            <p className="mt-0.5 text-xs text-slate-500">{isRaporAkhirView ? "Rapor Akhir Semester (PAS)" : "Rapor Bayangan (PTS)"} - T.A. {TAHUN_AJARAN}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{isRaporAkhirView ? `Rapor Semester ${semesterRaporView}` : "Rapor Bayangan"} - T.A. {TAHUN_AJARAN}</p>
           </div>
         </div>
         <a href={printHref} target="_blank" rel="noopener noreferrer" className={btnPrimary}>

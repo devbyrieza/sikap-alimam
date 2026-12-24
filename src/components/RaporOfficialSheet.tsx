@@ -320,10 +320,13 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
   const { santri, nilai_akademik, kedisiplinan, absen, absen_akademik, absen_halaqoh, ujian_tahfidz, pengasuhan: propPengasuhan, biodata_siswa } = data;
   const isRaporAkhir = data?.rapor_mode === "akhir";
-  const faseArab = isRaporAkhir ? "نهاية الفصل الدراسي" : "منتصف الفصل الدراسي";
-  const raporJenisLabel = isRaporAkhir ? "AKHIR SEMESTER (PAS)" : "TENGAH SEMESTER (PTS)";
-  const raporJudulLabel = isRaporAkhir ? "RAPOR AKHIR SEMESTER" : "RAPOR BAYANGAN";
-  const raporPeriodeShort = isRaporAkhir ? "PAS" : "PTS";
+  const isSemesterGanjil = santri?.semester?.includes("Ganjil") || santri?.semester === "1" || !santri?.semester?.includes("Genap");
+  const namaSemesterIndo = isSemesterGanjil ? "Ganjil" : "Genap";
+  const faseArab = isRaporAkhir ? "للفصل الدراسي" : "تقديري للفصل الدراسي";
+  const raporJudulLabel = isRaporAkhir ? `RAPOR SEMESTER ${namaSemesterIndo.toUpperCase()}` : "RAPOR BAYANGAN";
+  const catatanNilaiRapor = isRaporAkhir
+    ? `* Nilai di atas merupakan Nilai Rapor Semester ${namaSemesterIndo} (40% Rapor Bayangan + 60% Nilai Semester).`
+    : "* Nilai di atas merupakan Rapor Bayangan.";
   const pengasuhanData: any = propPengasuhan || data?.pengasuhan || {};
   const aspekPengasuhanList: Array<{
     key: string;
@@ -912,7 +915,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         .replace(/[^a-zA-Z0-9_\-\s]/g, "")
         .trim()
         .replace(/\s+/g, "_");
-      const fileName = `Rapor_${cleanSantriName}_${isRaporAkhir ? "PAS" : "PTS"}_${paper.short}_2026.pdf`;
+      const fileName = `Rapor_${cleanSantriName}_${isRaporAkhir ? `Semester_${namaSemesterIndo}` : "Bayangan"}_${paper.short}_2026.pdf`;
 
       setDownloadProgress("Mengunduh ke perangkat...");
       // Download file langsung ke folder Download
@@ -1761,7 +1764,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
-                      LAPORAN HASIL EVALUASI BELAJAR {raporJenisLabel}
+                      LAPORAN HASIL EVALUASI BELAJAR
                     </h3>
                     <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
                       {raporJudulLabel} · {indoMarhalah}
@@ -1804,7 +1807,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                       <td style={{ padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Semester</td>
                       <td style={{ padding: "1.5px 6px", border: "none" }}>:</td>
                       <td style={{ padding: "1.5px 0", border: "none" }}>
-                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester} ({raporPeriodeShort})
+                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester}
                       </td>
                     </tr>
                     <tr style={{ border: "none" }}>
@@ -2109,7 +2112,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
+            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{catatanNilaiRapor}</p>
             <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 1: Rapor Akademik (Halaman 2 dari 4)</p>
           </div>
         </div>
@@ -2183,7 +2186,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
-                      LAPORAN CAPAIAN TAHFIDZ &amp; TILAWAH AL-QUR'AN ({raporPeriodeShort})
+                      LAPORAN CAPAIAN TAHFIDZ &amp; TILAWAH AL-QUR'AN
                     </h3>
                     <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
                       {raporJudulLabel} · {indoMarhalah}
@@ -2226,7 +2229,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                       <td style={{ padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Semester</td>
                       <td style={{ padding: "1.5px 6px", border: "none" }}>:</td>
                       <td style={{ padding: "1.5px 0", border: "none" }}>
-                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester} ({raporPeriodeShort})
+                        {santri?.semester?.includes("Ganjil") || santri?.semester === "1" ? "Ganjil" : santri?.semester?.includes("Genap") || santri?.semester === "2" ? "Genap" : santri?.semester}
                       </td>
                     </tr>
                     <tr style={{ border: "none" }}>
@@ -2706,7 +2709,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
+            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{catatanNilaiRapor}</p>
             <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 2: Laporan Capaian Tahfidz &amp; Tilawah Al-Qur'an (Halaman 3 dari 4)</p>
           </div>
         </div>
@@ -2780,7 +2783,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
-                      LAPORAN EVALUASI KEPENGASUHAN DAN KARAKTER ASRAMA ({raporPeriodeShort})
+                      LAPORAN EVALUASI KEPENGASUHAN DAN KARAKTER ASRAMA
                     </h3>
                     <h4 className="font-bold text-slate-600 tracking-wide uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "10px", margin: 0 }}>
                       {raporJudulLabel} · {indoMarhalah}
@@ -3099,7 +3102,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{isRaporAkhir ? "* Nilai di atas merupakan Nilai Rapor Akhir Semester (40% Rapor Bayangan PTS + 60% Rapor PAS)." : "* Nilai di atas merupakan Rapor Bayangan Penilaian Tengah Semester (PTS)."}</p>
+            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{catatanNilaiRapor}</p>
             <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 3: Rapor Kepengasuhan &amp; Karakter Asrama (Halaman 4 dari 4)</p>
           </div>
         </div>
