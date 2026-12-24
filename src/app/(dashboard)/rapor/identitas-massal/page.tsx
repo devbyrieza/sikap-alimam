@@ -264,9 +264,6 @@ export default function IdentitasMassalPage() {
       .rapor-page .rapor-identity-wrapper {
         justify-content: flex-start !important;
       }
-      .rapor-page .rapor-school-identity-wrapper {
-        justify-content: center !important;
-      }
     }
   `;
 

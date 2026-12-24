@@ -768,11 +768,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           wrapper.style.maxHeight = "100%";
           wrapper.style.display = "flex";
           wrapper.style.flexDirection = "column";
-          wrapper.style.justifyContent = clone.querySelector(".rapor-school-identity-wrapper")
-            ? "center"
-            : clone.querySelector(".rapor-identity-wrapper")
-              ? "flex-start"
-              : "space-between";
+          wrapper.style.justifyContent = clone.querySelector(".rapor-identity-wrapper") ? "flex-start" : "space-between";
           wrapper.style.boxSizing = "border-box";
         }
 
@@ -1380,9 +1376,6 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
           .rapor-page .rapor-identity-wrapper {
             justify-content: flex-start !important;
-          }
-          .rapor-page .rapor-school-identity-wrapper {
-            justify-content: center !important;
           }
 
           .page-break {

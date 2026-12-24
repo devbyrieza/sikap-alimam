@@ -91,6 +91,7 @@ export function RaporSekolahIdentitasPage({
   id?: string;
 }) {
   const rows = IDENTITAS_SEKOLAH_DATA[jenjang];
+  const compact = paper.contentHeightMm < 290;
 
   return (
     <div
@@ -111,15 +112,15 @@ export function RaporSekolahIdentitasPage({
           zIndex: 1,
           display: "flex",
           flexDirection: "column",
-          justifyContent: "center",
+          justifyContent: "flex-start",
           minHeight: `${paper.contentHeightMm}mm`,
           height: "100%",
         }}
       >
-        <div style={{ textAlign: "center", padding: "0 4mm" }}>
+        <div style={{ textAlign: "center", padding: compact ? "5mm 4mm 0 4mm" : "10mm 4mm 0 4mm" }}>
           <h1
             style={{
-              fontSize: "25px",
+              fontSize: compact ? "22px" : "25px",
               fontWeight: 900,
               letterSpacing: "1px",
               margin: 0,
@@ -134,18 +135,18 @@ export function RaporSekolahIdentitasPage({
               width: "76mm",
               height: "1.5px",
               backgroundColor: "#000000",
-              margin: "12px auto 26px auto",
+              margin: compact ? "8px auto 18px auto" : "12px auto 26px auto",
             }}
           />
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "12px",
-              fontSize: "17px",
+              gap: compact ? "15px" : "20px",
+              fontSize: compact ? "16.5px" : "19px",
               fontWeight: 600,
               color: "#000000",
-              lineHeight: 1.9,
+              lineHeight: compact ? 1.95 : 2.05,
             }}
           >
             {rows.map((row, index) => (
