@@ -768,7 +768,11 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           wrapper.style.maxHeight = "100%";
           wrapper.style.display = "flex";
           wrapper.style.flexDirection = "column";
-          wrapper.style.justifyContent = clone.querySelector(".rapor-identity-wrapper") ? "flex-start" : "space-between";
+          wrapper.style.justifyContent = clone.querySelector(".rapor-school-identity-wrapper")
+            ? "center"
+            : clone.querySelector(".rapor-identity-wrapper")
+              ? "flex-start"
+              : "space-between";
           wrapper.style.boxSizing = "border-box";
         }
 
@@ -1075,7 +1079,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       : "Kepala Madrasah Tsanawiyah";
 
   const headName = isMA 
-    ? "Ade Supriatna, S.Pd.I." 
+    ? "Rethna Kartika Septianiar, S.Pd." 
     : isIL 
       ? "Imron Abdillah, Lc." 
       : "Ade Supyana, S.Pd.I.";
@@ -1227,7 +1231,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         @media print {
           @page { 
             size: ${paper.cssSize}; 
-            margin: 11mm 9mm 2mm 9mm; 
+            margin: 0; 
           }
           * {
             -webkit-print-color-adjust: exact !important;
@@ -1344,7 +1348,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             width: 100% !important;
             box-shadow: none !important;
             border: none !important;
-            padding: 0 !important;
+            padding: 11mm 9mm 2mm 9mm !important;
             box-sizing: border-box !important;
             border-radius: 0 !important;
             margin: 0 !important;
@@ -1356,8 +1360,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             overflow: visible !important;
             page-break-inside: avoid !important;
             break-inside: avoid !important;
-            min-height: ${paper.contentHeightMm}mm !important;
-            height: ${paper.contentHeightMm}mm !important;
+            min-height: ${paper.heightMm}mm !important;
+            height: ${paper.heightMm}mm !important;
           }
 
           .rapor-page:not(:last-child) {
@@ -1376,6 +1380,9 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
           .rapor-page .rapor-identity-wrapper {
             justify-content: flex-start !important;
+          }
+          .rapor-page .rapor-school-identity-wrapper {
+            justify-content: center !important;
           }
 
           .page-break {

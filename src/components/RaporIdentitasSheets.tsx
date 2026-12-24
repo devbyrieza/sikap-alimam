@@ -105,23 +105,23 @@ export function RaporSekolahIdentitasPage({
       }}
     >
       <div
-        className="rapor-content-wrapper rapor-identity-wrapper"
+        className="rapor-content-wrapper rapor-identity-wrapper rapor-school-identity-wrapper"
         style={{
           position: "relative",
           zIndex: 1,
           display: "flex",
           flexDirection: "column",
-          justifyContent: "flex-start",
+          justifyContent: "center",
           minHeight: `${paper.contentHeightMm}mm`,
           height: "100%",
         }}
       >
-        <div style={{ textAlign: "center", padding: "6mm 4mm 0 4mm" }}>
+        <div style={{ textAlign: "center", padding: "0 4mm" }}>
           <h1
             style={{
-              fontSize: "20px",
+              fontSize: "25px",
               fontWeight: 900,
-              letterSpacing: "0.8px",
+              letterSpacing: "1px",
               margin: 0,
               color: "#000000",
               textTransform: "uppercase",
@@ -131,21 +131,21 @@ export function RaporSekolahIdentitasPage({
           </h1>
           <div
             style={{
-              width: "64mm",
+              width: "76mm",
               height: "1.5px",
               backgroundColor: "#000000",
-              margin: "10px auto 20px auto",
+              margin: "12px auto 26px auto",
             }}
           />
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "5px",
-              fontSize: "13px",
+              gap: "12px",
+              fontSize: "17px",
               fontWeight: 600,
               color: "#000000",
-              lineHeight: 1.65,
+              lineHeight: 1.9,
             }}
           >
             {rows.map((row, index) => (
@@ -201,6 +201,11 @@ export function RaporDataDiriPage({
     { no: "16", label: "Pekerjaan Wali Siswa", value: biodata.pekerjaan_wali },
   ];
 
+  const compact = paper.contentHeightMm < 290;
+  const rowPadding = compact ? "2px 0" : "4.5px 0";
+  const rowFontSize = compact ? "14px" : "14.5px";
+  const bottomFontSize = compact ? "13px" : "14px";
+
   return (
     <div
       id={id}
@@ -226,28 +231,12 @@ export function RaporDataDiriPage({
         }}
       >
         <div>
-          <img
-            crossOrigin="anonymous"
-            src="/logo.png"
-            alt=""
-            aria-hidden="true"
-            style={{
-              position: "absolute",
-              left: "50%",
-              top: "48%",
-              transform: "translate(-50%, -50%)",
-              width: "300px",
-              opacity: 0.06,
-              pointerEvents: "none",
-              userSelect: "none",
-            }}
-          />
-          <div style={{ textAlign: "center", margin: "4mm 0 7mm 0", position: "relative", zIndex: 1 }}>
+          <div style={{ textAlign: "center", margin: compact ? "3mm 0 5mm 0" : "6mm 0 8mm 0", position: "relative", zIndex: 1 }}>
             <h1
               style={{
-                fontSize: "19px",
+                fontSize: compact ? "20px" : "22px",
                 fontWeight: "900",
-                letterSpacing: "0.7px",
+                letterSpacing: "0.8px",
                 margin: 0,
                 color: "#000000",
                 textTransform: "uppercase",
@@ -261,10 +250,10 @@ export function RaporDataDiriPage({
             <tbody>
               {rows.map((row, idx) => (
                 <tr key={idx}>
-                  <td style={{ width: "34px", padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000" }}>{row.no}</td>
-                  <td style={{ width: "248px", padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000" }}>{row.label}</td>
-                  <td style={{ width: "16px", padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000" }}>:</td>
-                  <td style={{ padding: "1.8px 0", fontSize: "13px", fontWeight: 600, verticalAlign: "top", color: "#000000", textTransform: "uppercase", lineHeight: "1.4", whiteSpace: "normal" }}>
+                  <td style={{ width: "34px", padding: rowPadding, fontSize: rowFontSize, fontWeight: 600, verticalAlign: "top", color: "#000000" }}>{row.no}</td>
+                  <td style={{ width: "248px", padding: rowPadding, fontSize: rowFontSize, fontWeight: 600, verticalAlign: "top", color: "#000000" }}>{row.label}</td>
+                  <td style={{ width: "16px", padding: rowPadding, fontSize: rowFontSize, fontWeight: 600, verticalAlign: "top", color: "#000000" }}>:</td>
+                  <td style={{ padding: rowPadding, fontSize: rowFontSize, fontWeight: 600, verticalAlign: "top", color: "#000000", textTransform: "uppercase", lineHeight: "1.4", whiteSpace: "normal" }}>
                     {row.value ?? ""}
                   </td>
                 </tr>
@@ -279,7 +268,7 @@ export function RaporDataDiriPage({
             justifyContent: "space-between",
             alignItems: "flex-end",
             gap: "18px",
-            marginTop: "10mm",
+            marginTop: compact ? "6mm" : "10mm",
             padding: "0 8mm 0 2mm",
             position: "relative",
             zIndex: 1,
@@ -322,10 +311,10 @@ export function RaporDataDiriPage({
               paddingBottom: "2px",
             }}
           >
-            <p style={{ margin: 0, fontSize: "13px", fontWeight: 600, color: "#000000" }}>Sukabumi, {tanggal}</p>
-            <p style={{ margin: "2px 0 0 0", fontSize: "13px", fontWeight: 600, color: "#000000" }}>{headTitle}</p>
-            <div style={{ height: "62px" }} />
-            <p style={{ margin: 0, fontSize: "13px", fontWeight: "800", color: "#000000", textDecoration: "underline", lineHeight: 1.3 }}>{headName}</p>
+            <p style={{ margin: 0, fontSize: bottomFontSize, fontWeight: 600, color: "#000000" }}>Sukabumi, {tanggal}</p>
+            <p style={{ margin: "2px 0 0 0", fontSize: bottomFontSize, fontWeight: 600, color: "#000000" }}>{headTitle}</p>
+            <div style={{ height: "84px" }} />
+            <p style={{ margin: 0, fontSize: bottomFontSize, fontWeight: "800", color: "#000000", textDecoration: "underline", lineHeight: 1.3 }}>{headName}</p>
           </div>
         </div>
       </div>

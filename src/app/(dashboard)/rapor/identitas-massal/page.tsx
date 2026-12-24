@@ -64,7 +64,7 @@ const JENJANG_LABEL: Record<JenjangFilter, string> = {
 
 function getKepala(jenjang: SantriIdentitasRow["jenjang"]) {
   if (jenjang === "MA") {
-    return { title: "Kepala Madrasah Aliyah", name: "Ade Supriatna, S.Pd.I." };
+    return { title: "Kepala Madrasah Aliyah", name: "Rethna Kartika Septianiar, S.Pd." };
   }
   if (jenjang === "IL") {
     return { title: "Kepala Kurikulum", name: "Imron Abdillah, Lc." };
@@ -140,6 +140,23 @@ export default function IdentitasMassalPage() {
   const totalHalaman = halamanSekolah.length + halamanDataDiri.length;
 
   useEffect(() => {
+    let prevTitle = "";
+    const beforePrint = () => {
+      prevTitle = document.title;
+      document.title = "";
+    };
+    const afterPrint = () => {
+      document.title = prevTitle;
+    };
+    window.addEventListener("beforeprint", beforePrint);
+    window.addEventListener("afterprint", afterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", beforePrint);
+      window.removeEventListener("afterprint", afterPrint);
+    };
+  }, []);
+
+  useEffect(() => {
     const updateScale = () => {
       const available =
         stackWrapRef.current?.clientWidth ||
@@ -167,7 +184,7 @@ export default function IdentitasMassalPage() {
   const printCss = `
     @page {
       size: ${paper.cssSize};
-      margin: 11mm 9mm 2mm 9mm;
+      margin: 0;
     }
 
     @media print {
@@ -224,14 +241,15 @@ export default function IdentitasMassalPage() {
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
-        min-height: ${paper.contentHeightMm}mm !important;
-        height: ${paper.contentHeightMm}mm !important;
-        padding: 0 !important;
+        min-height: ${paper.heightMm}mm !important;
+        height: ${paper.heightMm}mm !important;
+        padding: 11mm 9mm 2mm 9mm !important;
         margin: 0 !important;
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
         overflow: hidden !important;
+        box-sizing: border-box !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
       }
@@ -245,6 +263,9 @@ export default function IdentitasMassalPage() {
       }
       .rapor-page .rapor-identity-wrapper {
         justify-content: flex-start !important;
+      }
+      .rapor-page .rapor-school-identity-wrapper {
+        justify-content: center !important;
       }
     }
   `;
@@ -426,6 +447,9 @@ export default function IdentitasMassalPage() {
             <span style={{ background: "#f8fafc", borderRadius: 8, padding: "5px 9px" }}>IL: <strong>{counts.il}</strong></span>
             <span style={{ background: "#fff7ed", color: "#9a3412", borderRadius: 8, padding: "5px 9px" }}>
               IL tidak memiliki lembar identitas sekolah
+            </span>
+            <span style={{ background: "#f0fdf4", color: "#166534", borderRadius: 8, padding: "5px 9px" }}>
+              Jika dialog cetak menampilkan tanggal/nama aplikasi, matikan opsi Header dan footer
             </span>
           </div>
         </div>
