@@ -1423,25 +1423,16 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   ))}
                 </select>
               </div>
-              {/* TOMBOL 1: UNDUH / SIMPAN PDF (DIRECT DOWNLOAD KE FOLDER DOWNLOADS) */}
+              {/* TOMBOL 1: SIMPAN PDF VIA DIALOG CETAK NATIVE BROWSER */}
               <button 
                 type="button"
-                onClick={handleDirectDownloadPdf}
+                onClick={() => cetakRapor()}
                 disabled={isDownloading}
                 className="no-print print:hidden flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-800 text-white font-black text-xs sm:text-sm shadow-md transition-all active:scale-[0.98] cursor-pointer"
-                title={`Langsung mengunduh file PDF rapor ${halamanRapor.total} halaman ke folder Download perangkat Anda`}
+                title={`Buka dialog cetak, lalu pilih Simpan sebagai PDF untuk menyimpan rapor ${halamanRapor.total} halaman`}
               >
-                {isDownloading ? (
-                  <>
-                    <Loader2 size={16} className="animate-spin" />
-                    <span>{downloadProgress || "Mengunduh PDF..."}</span>
-                  </>
-                ) : (
-                  <>
-                    <Download size={16} />
-                    <span>Unduh / Simpan PDF</span>
-                  </>
-                )}
+                <Download size={16} />
+                <span>Simpan PDF</span>
               </button>
 
               {/* TOMBOL 2: CETAK / PRINT (WINDOW.PRINT) */}
@@ -1478,7 +1469,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               <strong className="text-white">Pilihan Memperoleh Lembar Rapor Resmi:</strong>
               <div className="mt-1 text-white/90 text-[11px] leading-relaxed space-y-1">
                 <p>
-                  •                   <strong className="text-emerald-300">Unduh Otomatis:</strong> Klik tombol hijau <strong>"Unduh / Simpan PDF"</strong> untuk langsung men-download file PDF {halamanRapor.total} halaman ke folder Download HP atau laptop Anda.
+                  • <strong className="text-emerald-300">Simpan PDF:</strong> Klik tombol hijau <strong>"Simpan PDF"</strong>, lalu pada dialog cetak pilih tujuan <strong>"Simpan sebagai PDF (Save as PDF)"</strong>. Pastikan opsi <strong>Header dan footer</strong> tidak dicentang agar rapor bersih.
                 </p>
                 <p>
                   • <strong className="text-white">Cetak Fisik / Print:</strong> Klik tombol <strong>"Cetak / Print"</strong> untuk mencetak dokumen langsung ke mesin printer kertas.
@@ -1625,25 +1616,25 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             <div className="mt-4 space-y-3.5 max-h-[68vh] overflow-y-auto pr-1 custom-scrollbar text-xs">
-              {/* Rekomendasi: Unduh Langsung */}
+              {/* Rekomendasi: Simpan PDF via dialog cetak native */}
               <div className="rounded-2xl border-2 border-emerald-300 bg-emerald-50/80 p-4">
                 <div className="flex items-center gap-2 font-black text-emerald-950 mb-1.5 text-sm">
                   <span>⚡</span>
-                  <span>Cara 1: Unduh Otomatis (Paling Praktis)</span>
+                  <span>Cara 1: Simpan PDF (Paling Aman &amp; Rapi)</span>
                 </div>
                 <p className="text-slate-700 text-[11.5px] leading-relaxed mb-3">
-                  Cukup klik tombol hijau <strong>"Unduh / Simpan PDF"</strong> di toolbar atas. Sistem akan otomatis memproses dan men-download file PDF rapor ananda langsung ke folder <strong>Download</strong> perangkat HP atau komputer Anda.
+                  Klik tombol hijau <strong>"Simpan PDF"</strong> di toolbar atas. Pada dialog cetak browser, pilih tujuan <strong>"Simpan sebagai PDF (Save as PDF)"</strong>. Cara ini menjaga tulisan Arab, tabel, dan seluruh tata letak tetap sesuai aslinya. Jangan centang <strong>Header dan footer</strong>.
                 </p>
                 <button
                   type="button"
                   onClick={() => {
                     setShowGuideModal(false);
-                    handleDirectDownloadPdf();
+                    cetakRapor();
                   }}
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-sm transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <Download size={14} />
-                  <span>Unduh File PDF Sekarang</span>
+                  <span>Buka Dialog Simpan PDF</span>
                 </button>
               </div>
 
@@ -1719,12 +1710,12 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 type="button"
                 onClick={() => {
                   setShowGuideModal(false);
-                  handleDirectDownloadPdf();
+                  cetakRapor();
                 }}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs shadow-md transition-all active:scale-[0.98] cursor-pointer"
               >
                 <Download size={14} />
-                <span>Unduh File PDF Sekarang</span>
+                <span>Simpan PDF via Cetak</span>
               </button>
             </div>
           </div>
