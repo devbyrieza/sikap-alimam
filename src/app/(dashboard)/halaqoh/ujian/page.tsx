@@ -5,7 +5,7 @@ import {
   ArrowLeft, Search, CalendarDays, Award, CheckCircle2, AlertCircle,
   Save, Star, ShieldCheck, Clock, ChevronDown, Target, BookOpen, FileText, Check, AlertTriangle, Trash2, Pencil } from "lucide-react";
 import Link from "next/link";
-import { calculateHalaman, detectJuzFromUjian } from "@/lib/quran-madinah";
+import { calculateHalaman, detectJuzFromUjian, formatMateriUjianTahfidz, getRentangSurahTahfidz } from "@/lib/quran-madinah";
 
 const JENIS_UJIAN_OPT = [
   { val: "ujian_pekanan", label: "Ujian Pekanan", target: "2 Halaman",             icon: <Clock size={18} />,       color: "#d97706", bg: "#fffbeb", border: "#fde68a" },
@@ -342,6 +342,16 @@ export default function UjianTahfidzPage() {
   const surahTerakhir = selectedSurahAkhir || selectedSurah;
   const bedaSurah = Boolean(selectedSurah && surahTerakhir && surahTerakhir.nomor !== selectedSurah.nomor);
   const maxAyatKe = bedaSurah && surahTerakhir ? surahTerakhir.total_ayat : selectedSurah?.total_ayat || 0;
+  const rentangPreview = selectedSurah
+    ? getRentangSurahTahfidz({
+        surah_nomor: selectedSurah.nomor,
+        surah_nama: selectedSurah.nama_latin,
+        surah_selesai_nomor: surahTerakhir?.nomor,
+        surah_selesai_nama: surahTerakhir?.nama_latin,
+        ayat_dari: ayatDari,
+        ayat_ke: ayatKe,
+      })
+    : null;
   const filteredSantri = allSantri.filter(s =>
     searchQuery === "" ||
     s.nama_lengkap.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -904,6 +914,28 @@ export default function UjianTahfidzPage() {
               )
             )}
 
+            {/* Info rentang surah bersambung */}
+            {selectedSurah && jenisUjian !== "ujian_itqon" && bedaSurah && rentangPreview?.multiSurah && (
+              <div style={{ background: "#eff6ff", border: "1.5px solid #bfdbfe", borderRadius: 14, padding: "12px 14px", fontSize: 12, color: "#1e3a8a", lineHeight: 1.5 }}>
+                <div style={{ fontWeight: 800, marginBottom: 4 }}>Rentang Surah Bersambung</div>
+                <div>{rentangPreview.catatanIndo}</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+                  {rentangPreview.rincian.map((item, idx) => {
+                    const tampilRentang = !item.penuh || idx === 0 || idx === rentangPreview.rincian.length - 1;
+                    return (
+                      <span
+                        key={`${item.nomor}-${idx}`}
+                        style={{ background: "white", border: "1px solid #bfdbfe", borderRadius: 8, padding: "3px 8px", fontSize: 11, fontWeight: 700, color: "#1e3a8a" }}
+                      >
+                        {item.nama_latin}{tampilRentang ? ` (${item.dari_ayat}–${item.sampai_ayat})` : ""}
+                      </span>
+                    );
+                  })}
+                </div>
+                <div style={{ marginTop: 6, fontWeight: 800 }}>Total: {jumlahHalaman} Halaman</div>
+              </div>
+            )}
+
             {/* Score Selectors */}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
               <NumericScoreSelector label="Nilai Kelancaran" value={nilaiKelancaran} onChange={setNilaiKelancaran} />
@@ -1104,6 +1136,7 @@ export default function UjianTahfidzPage() {
               <tbody>
                 {filteredHistory.map((row, i) => {
                   const info = JENIS_UJIAN_OPT.find(j => j.val === row.jenis_ujian) || JENIS_UJIAN_OPT[0];
+                  const materiInfo = formatMateriUjianTahfidz(row);
                   return (
                     <tr key={row.id} style={{ borderBottom: "1px solid #f1f5f9", background: i % 2 === 0 ? "white" : "#fafafa" }}>
                       <td style={{ padding: "12px 16px", color: "#64748b", fontWeight: 600, whiteSpace: "nowrap" }}>{formatTanggal(row.tanggal)}</td>
@@ -1114,7 +1147,7 @@ export default function UjianTahfidzPage() {
                         </span>
                       </td>
                       <td style={{ padding: "12px 16px", color: "#475569" }}>
-                        {row.jenis_ujian === "ujian_itqon" ? `Juz 1–${row.juz || 5}` : row.surah_nama || "—"}
+                        {row.jenis_ujian === "ujian_itqon" ? `Juz 1–${row.juz || 5}` : materiInfo.displayTitle || row.surah_nama || "—"}
                       </td>
                       <td style={{ padding: "12px 16px", fontWeight: 900, color: "#059669", fontSize: 14 }}>{row.nilai_akhir}</td>
                       <td style={{ padding: "12px 16px", color: "#64748b", fontSize: 12, whiteSpace: "nowrap" }}>{row.pegawai?.nama_lengkap}</td>

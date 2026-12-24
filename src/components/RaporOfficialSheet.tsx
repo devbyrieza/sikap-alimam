@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { flushSync } from "react-dom";
 import { Printer, Smartphone, ZoomIn, ZoomOut, RotateCcw, Download, HelpCircle, X, CheckCircle2, Loader2 } from "lucide-react";
 import { getOfficialNis } from "@/lib/officialSantri";
-import { surahData, calculateHalaman, searchSurah } from "@/lib/quran-madinah";
+import { surahData, calculateHalaman, searchSurah, getRentangSurahTahfidz } from "@/lib/quran-madinah";
 import { PENGASUHAN_ASPEK, normalizeCatatanMusyrif } from "@/lib/pengasuhanRules";
 import type { BiodataSiswaRapor } from "@/lib/biodataSiswaRapor";
 
@@ -490,17 +490,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     let materi = "";
     if (u.surah_nama || u.surah_nomor) {
       if (isMultiSurah) {
-        const awalAyatDari = ayatDari ?? 1;
-        const awalAyatSampai =
-          u.ayat_sampai_surah_awal !== null && u.ayat_sampai_surah_awal !== undefined
-            ? Number(u.ayat_sampai_surah_awal)
-            : (getSurahTotalAyat(u.surah_nama || u.surah_nomor) ?? awalAyatDari);
-        const akhirAyatDari =
-          u.ayat_dari_surah_akhir !== null && u.ayat_dari_surah_akhir !== undefined
-            ? Number(u.ayat_dari_surah_akhir)
-            : 1;
-        const akhirAyatSampai = ayatKe ?? akhirAyatDari;
-        materi = `Surah ${surahAwal}: Ayat ${awalAyatDari} - ${awalAyatSampai} dan Surah ${surahAkhir}: Ayat ${akhirAyatDari} - ${akhirAyatSampai}`;
+        materi = getRentangSurahTahfidz(u).teksIndo;
       } else {
         const cleanSurah = u.surah_nama ? u.surah_nama.replace(/^Surah\s+/i, "") : surahAwal;
         materi = `Surah ${cleanSurah}`;
@@ -587,19 +577,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     let materiArab = "";
     if (u.surah_nama || u.surah_nomor) {
       if (isMultiSurah) {
-        const arabAwal = getArabicSurahName(u.surah_nama || u.surah_nomor);
-        const arabAkhir = getArabicSurahName(u.surah_selesai_nama || u.surah_selesai_nomor);
-        const awalAyatDari = ayatDari ?? 1;
-        const awalAyatSampai =
-          u.ayat_sampai_surah_awal !== null && u.ayat_sampai_surah_awal !== undefined
-            ? Number(u.ayat_sampai_surah_awal)
-            : (getSurahTotalAyat(u.surah_nama || u.surah_nomor) ?? awalAyatDari);
-        const akhirAyatDari =
-          u.ayat_dari_surah_akhir !== null && u.ayat_dari_surah_akhir !== undefined
-            ? Number(u.ayat_dari_surah_akhir)
-            : 1;
-        const akhirAyatSampai = ayatKe ?? akhirAyatDari;
-        materiArab = `سورة ${arabAwal}: الآيات ${toArabicNum(awalAyatDari)} - ${toArabicNum(awalAyatSampai)} وسورة ${arabAkhir}: الآيات ${toArabicNum(akhirAyatDari)} - ${toArabicNum(akhirAyatSampai)}`;
+        materiArab = getRentangSurahTahfidz(u).teksArab;
       } else {
         const arabSurah = getArabicSurahName(u.surah_nama || u.surah_nomor);
         materiArab = `سورة ${arabSurah}`;

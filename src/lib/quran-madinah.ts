@@ -269,6 +269,208 @@ export function detectJuzFromUjian(u: any): number | null {
   return null;
 }
 
+export interface RentangSurahItem {
+  nomor: number;
+  nama_latin: string;
+  nama_arab: string;
+  dari_ayat: number;
+  sampai_ayat: number;
+  penuh: boolean;
+}
+
+export interface RentangSurahTahfidz {
+  multiSurah: boolean;
+  surahAwal: Surah | null;
+  surahAkhir: Surah | null;
+  jumlahSurahAntara: number;
+  rincian: RentangSurahItem[];
+  teksIndo: string;
+  teksArab: string;
+  catatanIndo: string;
+  catatanArab: string;
+}
+
+const ARABIC_DIGITS = ["٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩"];
+
+function keAngkaArab(value: number): string {
+  return String(value).replace(/[0-9]/g, (digit) => ARABIC_DIGITS[Number(digit)] || digit);
+}
+
+function cariSurahTahfidz(nomor: unknown, nama?: unknown): Surah | null {
+  const nomorNum = Number(nomor);
+  if (Number.isFinite(nomorNum) && nomorNum > 0) {
+    const byNomor = getSurahByNomor(nomorNum);
+    if (byNomor) return byNomor;
+  }
+  if (nama) {
+    const clean = String(nama).replace(/^surah\s+/i, "").trim().toLowerCase();
+    return (
+      surahData.find((s) => s.nama_latin.toLowerCase() === clean) || null
+    );
+  }
+  return null;
+}
+
+export function getRentangSurahTahfidz(u: any): RentangSurahTahfidz {
+  const awal = cariSurahTahfidz(u?.surah_nomor, u?.surah_nama);
+  const kandidatAkhir = cariSurahTahfidz(
+    u?.surah_selesai_nomor,
+    u?.surah_selesai_nama
+  );
+  const akhir =
+    awal && kandidatAkhir && kandidatAkhir.nomor !== awal.nomor
+      ? kandidatAkhir
+      : null;
+
+  const startRaw =
+    u?.ayat_dari !== null && u?.ayat_dari !== undefined
+      ? Number(u.ayat_dari)
+      : null;
+  const endRaw =
+    u?.ayat_ke !== null && u?.ayat_ke !== undefined
+      ? Number(u.ayat_ke)
+      : null;
+
+  if (!awal || !akhir) {
+    const surah = awal || kandidatAkhir;
+    if (!surah) {
+      return {
+        multiSurah: false,
+        surahAwal: awal,
+        surahAkhir: kandidatAkhir,
+        jumlahSurahAntara: 0,
+        rincian: [],
+        teksIndo: "",
+        teksArab: "",
+        catatanIndo: "",
+        catatanArab: "",
+      };
+    }
+    const dari = Math.max(
+      1,
+      Math.min(surah.total_ayat, startRaw && startRaw > 0 ? startRaw : 1)
+    );
+    const sampai = Math.max(
+      dari,
+      Math.min(
+        surah.total_ayat,
+        endRaw && endRaw > 0 ? endRaw : surah.total_ayat
+      )
+    );
+    return {
+      multiSurah: false,
+      surahAwal: surah,
+      surahAkhir: null,
+      jumlahSurahAntara: 0,
+      rincian: [
+        {
+          nomor: surah.nomor,
+          nama_latin: surah.nama_latin,
+          nama_arab: surah.nama_arab,
+          dari_ayat: dari,
+          sampai_ayat: sampai,
+          penuh: dari === 1 && sampai === surah.total_ayat,
+        },
+      ],
+      teksIndo: `Surah ${surah.nama_latin}: Ayat ${dari} - ${sampai}`,
+      teksArab: `سورة ${surah.nama_arab}: الآيات ${keAngkaArab(dari)} - ${keAngkaArab(sampai)}`,
+      catatanIndo: "",
+      catatanArab: "",
+    };
+  }
+
+  const startAyat = Math.max(
+    1,
+    Math.min(awal.total_ayat, startRaw && startRaw > 0 ? startRaw : 1)
+  );
+  const endAyat = Math.max(
+    1,
+    Math.min(akhir.total_ayat, endRaw && endRaw > 0 ? endRaw : akhir.total_ayat)
+  );
+  const firstEndRaw =
+    u?.ayat_sampai_surah_awal !== null &&
+    u?.ayat_sampai_surah_awal !== undefined
+      ? Number(u.ayat_sampai_surah_awal)
+      : null;
+  const firstEnd = Math.max(
+    startAyat,
+    Math.min(
+      awal.total_ayat,
+      firstEndRaw && firstEndRaw > 0 ? firstEndRaw : awal.total_ayat
+    )
+  );
+  const lastStartRaw =
+    u?.ayat_dari_surah_akhir !== null &&
+    u?.ayat_dari_surah_akhir !== undefined
+      ? Number(u.ayat_dari_surah_akhir)
+      : null;
+  const lastStart = Math.max(
+    1,
+    Math.min(endAyat, lastStartRaw && lastStartRaw > 0 ? lastStartRaw : 1)
+  );
+
+  const antara = surahData
+    .filter((s) => s.nomor > awal.nomor && s.nomor < akhir.nomor)
+    .sort((a, b) => a.nomor - b.nomor);
+
+  const rincian: RentangSurahItem[] = [
+    {
+      nomor: awal.nomor,
+      nama_latin: awal.nama_latin,
+      nama_arab: awal.nama_arab,
+      dari_ayat: startAyat,
+      sampai_ayat: firstEnd,
+      penuh: startAyat === 1 && firstEnd === awal.total_ayat,
+    },
+    ...antara.map((s) => ({
+      nomor: s.nomor,
+      nama_latin: s.nama_latin,
+      nama_arab: s.nama_arab,
+      dari_ayat: 1,
+      sampai_ayat: s.total_ayat,
+      penuh: true,
+    })),
+    {
+      nomor: akhir.nomor,
+      nama_latin: akhir.nama_latin,
+      nama_arab: akhir.nama_arab,
+      dari_ayat: lastStart,
+      sampai_ayat: endAyat,
+      penuh: lastStart === 1 && endAyat === akhir.total_ayat,
+    },
+  ];
+
+  const jumlahSurahAntara = antara.length;
+  const antaraPertama = antara[0];
+  const antaraTerakhir = antara[antara.length - 1];
+  const keteranganIndo =
+    jumlahSurahAntara > 0
+      ? `, termasuk ${jumlahSurahAntara} surah di antaranya (${antaraPertama.nama_latin} s.d. ${antaraTerakhir.nama_latin})`
+      : "";
+  const keteranganArab =
+    jumlahSurahAntara > 0
+      ? ` مع ${keAngkaArab(jumlahSurahAntara)} سور بينهما (${antaraPertama.nama_arab} إلى ${antaraTerakhir.nama_arab})`
+      : "";
+
+  return {
+    multiSurah: true,
+    surahAwal: awal,
+    surahAkhir: akhir,
+    jumlahSurahAntara,
+    rincian,
+    teksIndo: `Surah ${awal.nama_latin}: Ayat ${startAyat} - ${firstEnd} s.d. Surah ${akhir.nama_latin}: Ayat ${lastStart} - ${endAyat}${keteranganIndo}`,
+    teksArab: `سورة ${awal.nama_arab}: الآيات ${keAngkaArab(startAyat)} - ${keAngkaArab(firstEnd)} إلى سورة ${akhir.nama_arab}: الآيات ${keAngkaArab(lastStart)} - ${keAngkaArab(endAyat)}${keteranganArab}`,
+    catatanIndo:
+      jumlahSurahAntara > 0
+        ? `Rentang bersambung — ${jumlahSurahAntara} surah di antara keduanya ikut dihitung.`
+        : "Rentang bersambung antar surah.",
+    catatanArab:
+      jumlahSurahAntara > 0
+        ? `نطاق متصل — ${keAngkaArab(jumlahSurahAntara)} سور بينهما محسوبة.`
+        : "نطاق متصل بين السورتين.",
+  };
+}
+
 /**
  * Normalisasi pintar & sinkronisasi materi Ujian Tahfidz
  * Mencegah kerancuan antara satu surah (misal Al-Mujadilah ayat 1-10 = 1.8 halaman)
@@ -314,9 +516,9 @@ export function formatMateriUjianTahfidz(u: any) {
     displayAyat = "1 Juz Penuh";
     halValue = rawHal && rawHal >= 15 ? rawHal : 20.0;
   } else if (cleanSelesai && cleanSelesai !== cleanAwal) {
-    // Multi surah (rentang antar-surah)
-    displayTitle = `Surah ${cleanAwal} – ${cleanSelesai}`;
-    displayAyat = ayatDari && ayatKe ? `Ayat ${ayatDari} s/d ${ayatKe}` : "";
+    const rentang = getRentangSurahTahfidz(u);
+    displayTitle = rentang.teksIndo;
+    displayAyat = "";
     if (!halValue && u.surah_nomor && u.surah_selesai_nomor && ayatDari && ayatKe) {
       halValue = calculateHalaman(Number(u.surah_nomor), ayatDari, ayatKe, Number(u.surah_selesai_nomor));
     }
