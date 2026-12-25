@@ -5,7 +5,7 @@ import {
   ArrowLeft, Search, CalendarDays, Award, CheckCircle2, AlertCircle,
   Save, Star, ShieldCheck, Clock, ChevronDown, Target, BookOpen, FileText, Check, AlertTriangle, Trash2, Pencil } from "lucide-react";
 import Link from "next/link";
-import { calculateHalaman, detectJuzFromUjian, formatMateriUjianTahfidz, getRentangSurahTahfidz } from "@/lib/quran-madinah";
+import { calculateHalaman, detectJuzFromUjian, formatMateriUjianTahfidz, getRentangJuzItqon, getRentangSurahTahfidz } from "@/lib/quran-madinah";
 
 const JENIS_UJIAN_OPT = [
   { val: "ujian_pekanan", label: "Ujian Pekanan", target: "2 Halaman",             icon: <Clock size={18} />,       color: "#d97706", bg: "#fffbeb", border: "#fde68a" },
@@ -14,6 +14,16 @@ const JENIS_UJIAN_OPT = [
   { val: "ujian_target",  label: "Ujian Target",  target: "Full Target Kelas",     icon: <Award size={18} />,        color: "#7c3aed", bg: "#f5f3ff", border: "#ede9fe" },
   { val: "ujian_itqon",   label: "Ujian Itqon",   target: "per 5 Juz (Bonus +10)", icon: <Star size={18} />,         color: "#0891b2", bg: "#ecfeff", border: "#a5f3fc" },
 ];
+
+const ITQON_PRESETS = [
+  { mulai: 1, selesai: 5 },
+  { mulai: 6, selesai: 10 },
+  { mulai: 11, selesai: 15 },
+  { mulai: 16, selesai: 20 },
+  { mulai: 21, selesai: 25 },
+  { mulai: 26, selesai: 30 },
+];
+const ITQON_ALL_JUST = Array.from({ length: 30 }, (_, i) => i + 1);
 
 const OPSI_NILAI = [100, 98, 95, 90, 85, 80, 75, 70, 65, 60] as const;
 
@@ -238,6 +248,7 @@ interface UjianRecord {
   tanggal: string;
   jenis_ujian: string;
   juz?: number;
+  juz_mulai?: number;
   surah_nomor?: number;
   surah_nama?: string;
   surah_selesai_nomor?: number;
@@ -274,7 +285,9 @@ export default function UjianTahfidzPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [jenisUjian, setJenisUjian] = useState("ujian_pekanan");
   const [tanggal, setTanggal] = useState(() => new Date().toISOString().split("T")[0]);
-  const [juz, setJuz] = useState(1);
+  const [juz, setJuz] = useState(5);
+  const [juzMulai, setJuzMulai] = useState(1);
+  const [itqonMode, setItqonMode] = useState<"per5" | "custom">("per5");
   const [surahList, setSurahList] = useState<Surah[]>([]);
   const [selectedSurah, setSelectedSurah] = useState<Surah | null>(null);
   const [selectedSurahAkhir, setSelectedSurahAkhir] = useState<Surah | null>(null);
@@ -447,6 +460,7 @@ export default function UjianTahfidzPage() {
               catatan,
               jumlah_halaman: jumlahHalaman
             }) || undefined,
+        juz_mulai: jenisUjian === "ujian_itqon" ? juzMulai : undefined,
         surah_nomor: selectedSurah?.nomor,
         surah_nama: selectedSurah?.nama_latin,
         surah_selesai_nomor: selectedSurahAkhir?.nomor,
@@ -509,6 +523,18 @@ export default function UjianTahfidzPage() {
     }
     if (row.ayat_dari) setAyatDari(row.ayat_dari);
     if (row.ayat_ke) setAyatKe(row.ayat_ke);
+    if (row.jenis_ujian === "ujian_itqon") {
+      const selesai = Math.min(30, Math.max(1, Number(row.juz) || 5));
+      let mulai = row.juz_mulai !== undefined && row.juz_mulai !== null
+        ? Number(row.juz_mulai)
+        : 1;
+      mulai = Math.min(30, Math.max(1, Number.isFinite(mulai) ? mulai : 1));
+      if (mulai > selesai) mulai = selesai;
+      setJuzMulai(mulai);
+      setJuz(selesai);
+      const preset = ITQON_PRESETS.some(p => p.mulai === mulai && p.selesai === selesai);
+      setItqonMode(preset ? "per5" : "custom");
+    }
 
     window.scrollTo({ top: 320, behavior: "smooth" });
   };
@@ -516,7 +542,7 @@ export default function UjianTahfidzPage() {
   const handleDeleteRow = async (row: UjianRecord) => {
     if (deletingId) return;
     const nama = row.santri?.nama_lengkap || "santri";
-    const materi = row.jenis_ujian === "ujian_itqon" ? `Juz 1-${row.juz || 5}` : row.surah_nama || "-";
+    const materi = row.jenis_ujian === "ujian_itqon" ? getRentangJuzItqon(row).label : row.surah_nama || "-";
     if (!window.confirm(`Hapus riwayat ujian ${nama} (${materi})? Data yang sudah dihapus tidak dapat dikembalikan.`)) return;
 
     setDeletingId(row.id);
@@ -732,15 +758,112 @@ export default function UjianTahfidzPage() {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
 
               {jenisUjian === "ujian_itqon" ? (
-                <div>
-                  <label style={labelStyle}>Tuntas Juz Ke-</label>
-                  <select value={juz} onChange={e => setJuz(Number(e.target.value))} style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}
-                    onFocus={e => (e.currentTarget.style.borderColor = "#550000")} onBlur={e => (e.currentTarget.style.borderColor = "#e2e8f0")}>
-                    {[1, 2, 3, 4, 5, 6].map(j => (
-                      <option key={j} value={j * 5}>Per 5 Juz (Juz 1–{j * 5})</option>
-                    ))}
-                  </select>
-                </div>
+                <>
+                  <div>
+                    <label style={labelStyle}>Rentang Juz Ujian Itqon</label>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setItqonMode("per5");
+                          if (!ITQON_PRESETS.some(p => p.mulai === juzMulai && p.selesai === juz)) {
+                            setJuzMulai(1);
+                            setJuz(5);
+                          }
+                        }}
+                        style={{
+                          padding: "9px 14px",
+                          borderRadius: 10,
+                          border: itqonMode === "per5" ? "1.5px solid transparent" : "1.5px solid #e2e8f0",
+                          background: itqonMode === "per5" ? "#550000" : "white",
+                          color: itqonMode === "per5" ? "white" : "#475569",
+                          fontSize: 12,
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Per 5 Juz
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setItqonMode("custom")}
+                        style={{
+                          padding: "9px 14px",
+                          borderRadius: 10,
+                          border: itqonMode === "custom" ? "1.5px solid transparent" : "1.5px solid #e2e8f0",
+                          background: itqonMode === "custom" ? "#550000" : "white",
+                          color: itqonMode === "custom" ? "white" : "#475569",
+                          fontSize: 12,
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Rentang Kustom
+                      </button>
+                    </div>
+                    <div style={{ marginTop: 6, fontSize: 11, color: "#64748b", fontWeight: 600 }}>
+                      {itqonMode === "per5" ? "Default: kelipatan 5 Juz" : `Juz ${juzMulai} sampai Juz ${juz}`}
+                    </div>
+                  </div>
+                  {itqonMode === "per5" ? (
+                    <div>
+                      <label style={labelStyle}>Pilihan Per 5 Juz</label>
+                      <select
+                        value={`${juzMulai}-${juz}`}
+                        onChange={e => {
+                          const [mulai, selesai] = e.target.value.split("-").map(Number);
+                          setJuzMulai(mulai);
+                          setJuz(selesai);
+                        }}
+                        style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}
+                        onFocus={e => (e.currentTarget.style.borderColor = "#550000")} onBlur={e => (e.currentTarget.style.borderColor = "#e2e8f0")}
+                      >
+                        {ITQON_PRESETS.map(p => (
+                          <option key={`${p.mulai}-${p.selesai}`} value={`${p.mulai}-${p.selesai}`}>
+                            Juz {p.mulai} – Juz {p.selesai}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <>
+                      <div>
+                        <label style={labelStyle}>Dari Juz (1–30)</label>
+                        <select
+                          value={juzMulai}
+                          onChange={e => {
+                            const n = Number(e.target.value);
+                            setJuzMulai(n);
+                            if (juz < n) setJuz(n);
+                          }}
+                          style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}
+                          onFocus={e => (e.currentTarget.style.borderColor = "#550000")} onBlur={e => (e.currentTarget.style.borderColor = "#e2e8f0")}
+                        >
+                          {ITQON_ALL_JUST.map(n => (
+                            <option key={n} value={n}>Juz {n}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Sampai Juz (1–30)</label>
+                        <select
+                          value={juz}
+                          onChange={e => {
+                            const n = Number(e.target.value);
+                            setJuz(n);
+                            if (juzMulai > n) setJuzMulai(n);
+                          }}
+                          style={{ ...inputStyle, appearance: "none", cursor: "pointer" }}
+                          onFocus={e => (e.currentTarget.style.borderColor = "#550000")} onBlur={e => (e.currentTarget.style.borderColor = "#e2e8f0")}
+                        >
+                          {ITQON_ALL_JUST.map(n => (
+                            <option key={n} value={n}>Juz {n}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </>
+                  )}
+                </>
               ) : (
                 <>
                   <div>
@@ -1193,7 +1316,7 @@ export default function UjianTahfidzPage() {
                         </span>
                       </td>
                       <td style={{ padding: "12px 16px", color: "#475569" }}>
-                        {row.jenis_ujian === "ujian_itqon" ? `Juz 1–${row.juz || 5}` : materiInfo.displayTitle || row.surah_nama || "—"}
+                        {row.jenis_ujian === "ujian_itqon" ? getRentangJuzItqon(row).label : materiInfo.displayTitle || row.surah_nama || "—"}
                       </td>
                       <td style={{ padding: "12px 16px", fontWeight: 900, color: "#059669", fontSize: 14 }}>{row.nilai_akhir}</td>
                       <td style={{ padding: "12px 16px", color: "#64748b", fontSize: 12, whiteSpace: "nowrap" }}>{row.pegawai?.nama_lengkap}</td>

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getLiveSession } from "@/lib/auth";
+import { getRentangJuzItqon } from "@/lib/quran-madinah";
 
 export const dynamic = "force-dynamic";
 
@@ -81,7 +82,9 @@ export async function GET(request: Request) {
           nilai_kelancaran: latest.nilai_kelancaran,
           nilai_sikap: latest.nilai_sikap,
           is_lulus: latest.is_lulus,
-          surah_nama: latest.surah_nama || (latest.juz ? `Juz ${latest.juz}` : "-"),
+          surah_nama: latest.jenis_ujian === "ujian_itqon"
+            ? getRentangJuzItqon(latest).label
+            : latest.surah_nama || (latest.juz ? `Juz ${latest.juz}` : "-"),
           penguji: latest.pegawai?.nama_lengkap || "-"
         };
       };

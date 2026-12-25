@@ -416,6 +416,7 @@ model UjianTahfidz {
   tanggal         DateTime @db.Date
   jenis_ujian     String   // "ujian_pekanan" | "ujian_bulanan" | "ujian_target" | "ujian_itqon"
   juz             Int?     // Khusus untuk Ujian Itqon (misal: juz 1-5 = 5)
+  juz_mulai       Int?     // Khusus Ujian Itqon: juz awal rentang (default 1)
   surah_nomor     Int?
   surah_nama      String?
     surah_selesai_nomor Int?

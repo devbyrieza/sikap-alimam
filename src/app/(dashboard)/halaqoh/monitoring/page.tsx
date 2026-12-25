@@ -819,7 +819,7 @@ export default function MonitoringUjianPage() {
                           <td style={{ padding: "10px 12px", textAlign: "center", whiteSpace: "nowrap" }}>
                             {s.ujian.itqon ? (
                               <span style={{ padding: "3px 8px", borderRadius: 8, background: "#ecfeff", color: "#0891b2", border: "1px solid #a5f3fc", fontWeight: 900, fontSize: 11.5 }}>
-                                Juz {s.ujian.itqon.surah_nama} ({s.ujian.itqon.nilai_akhir})
+                                {s.ujian.itqon.surah_nama} ({s.ujian.itqon.nilai_akhir})
                               </span>
                             ) : (
                               <span style={{ color: "#cbd5e1", fontSize: 12 }}>—</span>

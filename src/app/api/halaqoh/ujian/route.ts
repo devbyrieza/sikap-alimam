@@ -100,6 +100,7 @@ export async function POST(request: Request) {
       tanggal,
       jenis_ujian,
       juz,
+      juz_mulai,
       surah_nomor,
       surah_nama,
       surah_selesai_nomor,
@@ -150,7 +151,20 @@ export async function POST(request: Request) {
     }
 
     let final_juz = juz ? Number(juz) : null;
-    if (!final_juz) {
+    let final_juz_mulai: number | null = null;
+    if (jenis_ujian === "ujian_itqon") {
+      const rawSelesai = Number(juz);
+      let selesai = Number.isFinite(rawSelesai) && rawSelesai > 0
+        ? Math.min(30, Math.max(1, Math.round(rawSelesai)))
+        : 5;
+      let mulai = juz_mulai !== undefined && juz_mulai !== null && String(juz_mulai).trim() !== ""
+        ? Number(juz_mulai)
+        : 1;
+      mulai = Number.isFinite(mulai) ? Math.min(30, Math.max(1, Math.round(mulai))) : 1;
+      if (mulai > selesai) [mulai, selesai] = [selesai, mulai];
+      final_juz = selesai;
+      final_juz_mulai = mulai;
+    } else if (!final_juz) {
       final_juz = detectJuzFromUjian({
         juz,
         surah_nomor,
@@ -169,6 +183,7 @@ export async function POST(request: Request) {
           tanggal: new Date(tanggal),
           jenis_ujian,
           juz: final_juz,
+          juz_mulai: final_juz_mulai,
           surah_nomor: surah_nomor ? Number(surah_nomor) : null,
           surah_nama,
           surah_selesai_nomor: surah_selesai_nomor ? Number(surah_selesai_nomor) : null,
@@ -194,6 +209,7 @@ export async function POST(request: Request) {
           tanggal: new Date(tanggal),
           jenis_ujian,
           juz: final_juz,
+          juz_mulai: final_juz_mulai,
           surah_nomor: surah_nomor ? Number(surah_nomor) : null,
           surah_nama,
           surah_selesai_nomor: surah_selesai_nomor ? Number(surah_selesai_nomor) : null,

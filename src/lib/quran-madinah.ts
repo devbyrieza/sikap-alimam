@@ -237,6 +237,39 @@ export const JUZ_DATA = [
 /**
  * Deteksi Juz berdasarkan nomor surah, ayat, atau catatan musyrif
  */
+export interface RentangJuzItqon {
+  mulai: number;
+  selesai: number;
+  jumlahJuz: number;
+  label: string;
+}
+
+const JUS_ITQON_MIN = 1;
+const JUS_ITQON_MAX = 30;
+
+function clampJuzItqon(value: unknown, fallback: number): number {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(JUS_ITQON_MAX, Math.max(JUS_ITQON_MIN, Math.round(n)));
+}
+
+/**
+ * Rentang Juz untuk Ujian Itqon.
+ * `juz` menyimpan Juz akhir; `juz_mulai` menyimpan Juz awal (default 1 agar data lama tetap terbaca).
+ */
+export function getRentangJuzItqon(u: any): RentangJuzItqon {
+  let selesai = clampJuzItqon(u?.juz, 5);
+  const punyaMulai = u?.juz_mulai !== null && u?.juz_mulai !== undefined && String(u.juz_mulai).trim() !== "";
+  let mulai = punyaMulai ? clampJuzItqon(u.juz_mulai, 1) : 1;
+  if (mulai > selesai) [mulai, selesai] = [selesai, mulai];
+  return {
+    mulai,
+    selesai,
+    jumlahJuz: selesai - mulai + 1,
+    label: mulai === selesai ? `Juz ${mulai}` : `Juz ${mulai} – ${selesai}`,
+  };
+}
+
 export function detectJuzFromUjian(u: any): number | null {
   if (u.juz && Number(u.juz) > 0) return Number(u.juz);
   const bersambung = u.rentang_bersambung !== false;
@@ -505,6 +538,19 @@ export function formatMateriUjianTahfidz(u: any) {
   const isYusuf = Boolean(cleanAwal.toLowerCase().includes("yusuf"));
   const isMujadila = Boolean(cleanAwal.toLowerCase().includes("mujadil"));
   const rawHal = u.jumlah_halaman !== null && u.jumlah_halaman !== undefined ? Number(u.jumlah_halaman) : null;
+
+  if (String(u?.jenis_ujian || "").toLowerCase() === "ujian_itqon") {
+    const rentangJuz = getRentangJuzItqon(u);
+    const halDefault = rentangJuz.jumlahJuz * 20;
+    const halFinal = rawHal && rawHal >= 15 ? rawHal : halDefault;
+    return {
+      displayTitle: rentangJuz.label,
+      displayAyat: rentangJuz.jumlahJuz === 1 ? "1 Juz" : `${rentangJuz.jumlahJuz} Juz`,
+      halValue: halFinal,
+      halText: `${halFinal} Halaman`,
+      detectedJuz: rentangJuz.selesai,
+    };
+  }
 
   // Cek apakah ini Ujian Target 1 Juz (Juz 28 / lainnya)
   const isJuz28Exam = detectedJuz === 28 || (isMujadila && (cleanSelesai?.toLowerCase().includes("tahrim") || (rawHal !== null && rawHal >= 15)));
