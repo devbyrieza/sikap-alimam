@@ -2891,8 +2891,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                   </tbody>
                 </table>
               </div>
-              <div style={{ flex: 1 }}>
-                <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
+              <div style={{ flex: 1, textAlign: "right" }}>
+                <table className="biodata-table" style={{ display: "inline-block", textAlign: "left", border: "none", borderCollapse: "separate" }}>
                   <tbody>
                     <tr style={{ border: "none" }}>
                       <td style={{ width: 110, padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Kamar Aktif</td>
@@ -3118,7 +3118,21 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ margin: "2px 0 0 0" }}>Orang Tua / Wali</p>
                   </div>
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-                    <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap" }}>(__________________)</p>
+                    <p style={{ 
+                      fontWeight: "bold", 
+                      margin: 0, 
+                      fontSize: "10.5px", 
+                      whiteSpace: "nowrap",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      width: "100%",
+                      maxWidth: "130px"
+                    }}>
+                      <span>(</span>
+                      <span style={{ display: "inline-block", flex: 1, minWidth: "100px" }}>&nbsp;</span>
+                      <span>)</span>
+                    </p>
                   </div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
