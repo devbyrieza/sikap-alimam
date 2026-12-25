@@ -38,6 +38,7 @@ export async function GET() {
       where: { status_kesiswaan: "aktif" },
       include: {
         kelas: { select: { id: true, nama: true, jenjang: true } },
+        biodata: true,
       },
     });
 
@@ -46,14 +47,20 @@ export async function GET() {
         const kelasNama = item.kelas?.nama || "";
         const jenjang = getJenjangFromKelas(kelasNama, item.kelas?.jenjang);
         const nis = item.nis || getOfficialNis(item.nama_lengkap) || "";
-        const biodata = getBiodataSiswaRapor({
-          nama_lengkap: item.nama_lengkap,
-          nis,
-          nisn: item.nisn,
-          jenis_kelamin: item.jenis_kelamin,
-          kelas_nama: kelasNama,
-          jenjang,
-        });
+        const biodata = getBiodataSiswaRapor(
+          {
+            nama_lengkap: item.nama_lengkap,
+            nis,
+            nisn: item.nisn,
+            tempat_lahir: item.tempat_lahir,
+            tanggal_lahir: item.tanggal_lahir,
+            jenis_kelamin: item.jenis_kelamin,
+            kelas_nama: kelasNama,
+            jenjang,
+            foto_url: item.foto_url,
+          },
+          item.biodata
+        );
 
         return {
           id: item.id,

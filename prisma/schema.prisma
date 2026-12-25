@@ -178,6 +178,7 @@ model SantriAktif {
   halaqoh_anggota      HalaqohAnggota[]
   catatan_halaqoh      CatatanHalaqoh[]
   ujian_tahfidz        UjianTahfidz[]
+  biodata              BiodataSantri?
   keaktifan_arab       KeaktifanArabSantri[]
   pelanggaran          PelanggaranSantri[]
   ekskul               EkskulSantri[]
@@ -188,6 +189,35 @@ model SantriAktif {
   pengecualian_naik    PengecualianKenaikanKelas[]
 
   @@map("santri_aktif")
+}
+
+model BiodataSantri {
+  id               String    @id @default(uuid()) @db.Uuid
+  santri_id        String    @unique @db.Uuid
+  tempat_lahir     String?
+  tanggal_lahir    DateTime? @db.Date
+  agama            String?   @default("Islam")
+  status_keluarga  String?   @default("Anak Kandung")
+  anak_ke          String?
+  alamat           String?
+  no_hp            String?
+  asal_sekolah     String?
+  kelas_diterima   String?
+  tanggal_diterima DateTime? @db.Date
+  nama_ayah        String?
+  nama_ibu         String?
+  alamat_ortu      String?
+  pekerjaan_ayah   String?
+  pekerjaan_ibu    String?
+  nama_wali        String?
+  alamat_wali      String?
+  pekerjaan_wali   String?
+  created_at       DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at       DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  santri SantriAktif @relation(fields: [santri_id], references: [id], onDelete: Cascade)
+
+  @@map("biodata_santri")
 }
 
 // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ KEUANGAN & PEMBAYARAN SPP Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬

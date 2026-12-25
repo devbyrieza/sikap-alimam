@@ -121,6 +121,12 @@ const NAV: NavItem[] = [
     roles: ["kepala_kurikulum", "kadiv_kurikulum", "kepala_sekolah", "admin_super", "mudir", "admin_rapor"],
   },
   {
+    href: "/rapor/biodata",
+    label: "Data Diri Santri",
+    icon: IdCard,
+    roles: ["kepala_kurikulum", "kadiv_kurikulum", "kepala_sekolah", "admin_super", "mudir", "admin_rapor", "wali_kelas"],
+  },
+  {
     href: "/halaqoh",
     label: "Halaqoh & Mutabaah",
     icon: BookHeart,

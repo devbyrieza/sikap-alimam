@@ -740,6 +740,10 @@ export async function GET(req: NextRequest) {
         : null,
     };
 
+    const biodataSantri = await prisma.biodataSantri
+      .findUnique({ where: { santri_id: targetSantriId } })
+      .catch(() => null);
+
     return NextResponse.json({
       rapor_mode: effectiveMode === "pas" ? "akhir" : "pts",
       rapor_mode_detail: effectiveMode,
@@ -774,16 +778,20 @@ export async function GET(req: NextRequest) {
       absen_halaqoh,
       kepribadian,
       pengasuhan,
-      biodata_siswa: getBiodataSiswaRapor({
-        nama_lengkap: santri.nama_lengkap,
-        nis: santri.nis,
-        nisn: santri.nisn,
-        tempat_lahir: santri.tempat_lahir,
-        tanggal_lahir: santri.tanggal_lahir,
-        jenis_kelamin: santri.jenis_kelamin,
-        kelas_nama: kelas.nama,
-        jenjang: kelas.jenjang,
-      }),
+      biodata_siswa: getBiodataSiswaRapor(
+        {
+          nama_lengkap: santri.nama_lengkap,
+          nis: santri.nis,
+          nisn: santri.nisn,
+          tempat_lahir: santri.tempat_lahir,
+          tanggal_lahir: santri.tanggal_lahir,
+          jenis_kelamin: santri.jenis_kelamin,
+          kelas_nama: kelas.nama,
+          jenjang: kelas.jenjang,
+          foto_url: santri.foto_url,
+        },
+        biodataSantri
+      ),
     }, {
       headers: { "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0" },
     });

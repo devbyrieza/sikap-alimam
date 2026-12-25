@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 
 // Halaman yang tidak perlu login
-const PUBLIC_PATHS = ["/login", "/absen", "/akses-diblokir"];
+const PUBLIC_PATHS = ["/login", "/absen", "/akses-diblokir", "/isi-biodata"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
@@ -13,6 +13,7 @@ export async function middleware(req: NextRequest) {
 
   // Cek apakah API publik
   if (pathname.startsWith("/api/absen")) return NextResponse.next();
+  if (pathname.startsWith("/api/isi-biodata")) return NextResponse.next();
   if (pathname.startsWith("/api/auth")) return NextResponse.next();
   if (pathname.startsWith("/api/setup-db")) return NextResponse.next();
   if (pathname.startsWith("/api/debug-db")) return NextResponse.next();

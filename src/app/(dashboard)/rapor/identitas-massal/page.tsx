@@ -310,24 +310,44 @@ export default function IdentitasMassalPage() {
                 Cetak lembar identitas sekolah untuk MTs &amp; MA serta lembar identitas data diri untuk seluruh santri MTs, IL, dan MA.
               </p>
             </div>
-            <Link
-              href="/wali-kelas/rapor"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 7,
-                background: "rgba(255,255,255,0.14)",
-                color: "white",
-                border: "1px solid rgba(255,255,255,0.28)",
-                borderRadius: 12,
-                padding: "10px 14px",
-                fontSize: 12,
-                fontWeight: 800,
-                textDecoration: "none",
-              }}
-            >
-              <ArrowLeft size={15} /> Kembali ke Cetak Rapor
-            </Link>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <Link
+                href="/rapor/biodata"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 7,
+                  background: "white",
+                  color: "#550000",
+                  border: "1px solid rgba(255,255,255,0.28)",
+                  borderRadius: 12,
+                  padding: "10px 14px",
+                  fontSize: 12,
+                  fontWeight: 800,
+                  textDecoration: "none",
+                }}
+              >
+                <IdCard size={15} /> Lengkapi Data Diri
+              </Link>
+              <Link
+                href="/wali-kelas/rapor"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 7,
+                  background: "rgba(255,255,255,0.14)",
+                  color: "white",
+                  border: "1px solid rgba(255,255,255,0.28)",
+                  borderRadius: 12,
+                  padding: "10px 14px",
+                  fontSize: 12,
+                  fontWeight: 800,
+                  textDecoration: "none",
+                }}
+              >
+                <ArrowLeft size={15} /> Kembali ke Cetak Rapor
+              </Link>
+            </div>
           </div>
         </div>
 
