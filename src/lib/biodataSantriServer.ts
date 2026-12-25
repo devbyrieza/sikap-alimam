@@ -4,7 +4,7 @@ import {
   getBiodataFormValues,
   getBiodataSiswaRapor,
   getMissingBiodataFields,
-  normalizePekerjaanIbu,
+  normalizeBiodataFormValues,
 } from "@/lib/biodataSiswaRapor";
 import { createBiodataToken } from "@/lib/biodataToken";
 import { getJenjangFromKelas } from "@/lib/kelas";
@@ -119,25 +119,26 @@ export function parseBiodataPayload(body: Record<string, unknown>): {
 }
 
 export function toPrismaBiodataData(values: BiodataFormValues) {
+  const normalized = normalizeBiodataFormValues(values);
   const optionalText = (value: string) => value.trim() || null;
   return {
-    tempat_lahir: optionalText(values.tempat_lahir),
-    tanggal_lahir: parseDateInput(values.tanggal_lahir),
-    agama: optionalText(values.agama),
-    status_keluarga: optionalText(values.status_keluarga),
-    anak_ke: optionalText(values.anak_ke),
-    alamat: optionalText(values.alamat),
-    no_hp: optionalText(values.no_hp),
-    asal_sekolah: optionalText(values.asal_sekolah),
-    kelas_diterima: optionalText(values.kelas),
-    tanggal_diterima: parseDateInput(values.tanggal_diterima),
-    nama_ayah: optionalText(values.nama_ayah),
-    nama_ibu: optionalText(values.nama_ibu),
-    alamat_ortu: optionalText(values.alamat_ortu),
-    pekerjaan_ayah: optionalText(values.pekerjaan_ayah),
-    pekerjaan_ibu: optionalText(normalizePekerjaanIbu(values.pekerjaan_ibu)),
-    nama_wali: optionalText(values.nama_wali),
-    alamat_wali: optionalText(values.alamat_wali),
-    pekerjaan_wali: optionalText(values.pekerjaan_wali),
+    tempat_lahir: optionalText(normalized.tempat_lahir),
+    tanggal_lahir: parseDateInput(normalized.tanggal_lahir),
+    agama: optionalText(normalized.agama),
+    status_keluarga: optionalText(normalized.status_keluarga),
+    anak_ke: optionalText(normalized.anak_ke),
+    alamat: optionalText(normalized.alamat),
+    no_hp: optionalText(normalized.no_hp),
+    asal_sekolah: optionalText(normalized.asal_sekolah),
+    kelas_diterima: optionalText(normalized.kelas),
+    tanggal_diterima: parseDateInput(normalized.tanggal_diterima),
+    nama_ayah: optionalText(normalized.nama_ayah),
+    nama_ibu: optionalText(normalized.nama_ibu),
+    alamat_ortu: optionalText(normalized.alamat_ortu),
+    pekerjaan_ayah: optionalText(normalized.pekerjaan_ayah),
+    pekerjaan_ibu: optionalText(normalized.pekerjaan_ibu),
+    nama_wali: optionalText(normalized.nama_wali),
+    alamat_wali: optionalText(normalized.alamat_wali),
+    pekerjaan_wali: optionalText(normalized.pekerjaan_wali),
   };
 }

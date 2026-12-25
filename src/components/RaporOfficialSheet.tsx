@@ -64,6 +64,51 @@ interface RaporOfficialSheetProps {
 
 type PaperSpec = (typeof PAPER_SIZES)[PaperKey];
 
+const WAHYUDI_TTD_SRC = "/ttd/ttd-wahyudi.png";
+
+function isWahyudiPranataName(nama?: string | null) {
+  const normalized = (nama || "").trim().toLowerCase();
+  if (!normalized) return false;
+  return normalized.includes("wahyudi") && !normalized.includes("imam");
+}
+
+function WahyudiDigitalSignature({ nama }: { nama?: string | null }) {
+  if (!isWahyudiPranataName(nama)) return null;
+  return (
+    <img
+      crossOrigin="anonymous"
+      src={WAHYUDI_TTD_SRC}
+      alt="Tanda tangan digital Wahyudi Pranata"
+      style={{
+        width: "104px",
+        height: "auto",
+        maxHeight: "78px",
+        objectFit: "contain",
+        display: "block",
+        pointerEvents: "none",
+        userSelect: "none",
+      }}
+    />
+  );
+}
+
+function SignatureSpace({ nama }: { nama?: string | null }) {
+  return (
+    <div
+      style={{
+        flex: 1,
+        minHeight: 0,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        paddingTop: "12px",
+      }}
+    >
+      <WahyudiDigitalSignature nama={nama} />
+    </div>
+  );
+}
+
 function RaporCoverPage({
   biodata,
   tanggal,
@@ -2152,6 +2197,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ margin: 0, fontWeight: "500" }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0", fontWeight: "bold" }}>{headTitle}</p>
                   </div>
+                  <SignatureSpace nama={headName} />
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
                       ({headName})
@@ -2165,6 +2211,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ margin: 0, fontWeight: "500" }}>Sukabumi, {tanggalRaporText}</p>
                     <p style={{ margin: "2px 0 0 0", fontWeight: "bold" }}>Wali Kelas</p>
                   </div>
+                  <SignatureSpace nama={waliKelasName} />
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
                       ({waliKelasName})
@@ -2749,6 +2796,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Kepengasuhan</p>
                   </div>
+                  <SignatureSpace nama={kepalaPengasuhanNama} />
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
                       ({kepalaPengasuhanNama})
@@ -2762,6 +2810,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ margin: 0 }}>Sukabumi, {tanggalRaporText}</p>
                     <p style={{ margin: "2px 0 0 0" }}>Pengampu Halaqoh</p>
                   </div>
+                  <SignatureSpace nama={pengampuHalaqohNama} />
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
                       ({pengampuHalaqohNama})
@@ -3179,6 +3228,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ margin: 0 }}>Mengetahui,</p>
                     <p style={{ margin: "2px 0 0 0" }}>Kepala Bidang Kepengasuhan</p>
                   </div>
+                  <SignatureSpace nama={kepalaPengasuhanNama} />
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
                       ({kepalaPengasuhanNama})
@@ -3190,6 +3240,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <p style={{ margin: 0 }}>Sukabumi, {tanggalRaporText}</p>
                     <p style={{ margin: "2px 0 0 0" }}>Musyrif Pembina Asrama</p>
                   </div>
+                  <SignatureSpace nama={pengasuhanData.musyrif} />
                   <div style={{ minHeight: "28px", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
                     <p style={{ fontWeight: "bold", margin: 0, fontSize: "10.5px", whiteSpace: "nowrap", letterSpacing: "-0.2px" }}>
                       ({pengasuhanData.musyrif || "-"})
