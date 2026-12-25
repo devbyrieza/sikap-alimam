@@ -325,9 +325,6 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const namaSemesterIndo = isSemesterGanjil ? "Ganjil" : "Genap";
   const faseArab = isRaporAkhir ? "للفصل الدراسي" : "تقديري للفصل الدراسي";
   const raporJudulLabel = isRaporAkhir ? `RAPOR SEMESTER ${namaSemesterIndo.toUpperCase()}` : "RAPOR BAYANGAN";
-  const catatanNilaiRapor = isRaporAkhir
-    ? `* Nilai di atas merupakan Nilai Rapor Semester ${namaSemesterIndo} (40% Rapor Bayangan + 60% Nilai Semester).`
-    : "* Nilai di atas merupakan Rapor Bayangan.";
   const pengasuhanData: any = propPengasuhan || data?.pengasuhan || {};
   const aspekPengasuhanList: Array<{
     key: string;
@@ -1414,6 +1411,12 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             margin-top: auto !important;
           }
 
+          .rapor-tahfidz-page .rapor-table th,
+          .rapor-tahfidz-page .rapor-table td {
+            padding-top: 2.5px !important;
+            padding-bottom: 2.5px !important;
+          }
+
           .page-break {
             display: none !important;
           }
@@ -2224,8 +2227,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{catatanNilaiRapor}</p>
-            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 1: Rapor Akademik (Halaman {halamanRapor.akademik} dari {halamanRapor.total})</p>
+            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Halaman {halamanRapor.akademik} dari {halamanRapor.total}</p>
           </div>
         </div>
       </div>
@@ -2238,7 +2240,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       {/* ========================================================================= */}
       <div 
         id="rapor-page-2"
-        className="rapor-page mx-auto bg-white p-[10mm] sm:p-[12mm] shadow-2xl rounded-3xl border border-slate-200/80 print:shadow-none print:border-none print:p-0 print:max-w-full relative" 
+        className="rapor-page rapor-tahfidz-page mx-auto bg-white p-[10mm] sm:p-[12mm] shadow-2xl rounded-3xl border border-slate-200/80 print:shadow-none print:border-none print:p-0 print:max-w-full relative" 
         style={{ 
           width: "794px",
           minHeight: `${paper.heightMm}mm`, 
@@ -2822,8 +2824,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{catatanNilaiRapor}</p>
-            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 2: Laporan Capaian Tahfidz &amp; Tilawah Al-Qur'an (Halaman {halamanRapor.tahfidz} dari {halamanRapor.total})</p>
+            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Halaman {halamanRapor.tahfidz} dari {halamanRapor.total}</p>
           </div>
         </div>
       </div>
@@ -3229,8 +3230,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, flex: 1, color: "#111111", whiteSpace: "nowrap" }}>{catatanNilaiRapor}</p>
-            <p style={{ margin: 0, fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Bagian 3: Rapor Kepengasuhan &amp; Karakter Asrama (Halaman {halamanRapor.pengasuhan} dari {halamanRapor.total})</p>
+            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Halaman {halamanRapor.pengasuhan} dari {halamanRapor.total}</p>
           </div>
         </div>
       </div>
