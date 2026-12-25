@@ -4,6 +4,7 @@ import {
   getBiodataFormValues,
   getBiodataSiswaRapor,
   getMissingBiodataFields,
+  normalizePekerjaanIbu,
 } from "@/lib/biodataSiswaRapor";
 import { createBiodataToken } from "@/lib/biodataToken";
 import { getJenjangFromKelas } from "@/lib/kelas";
@@ -134,7 +135,7 @@ export function toPrismaBiodataData(values: BiodataFormValues) {
     nama_ibu: optionalText(values.nama_ibu),
     alamat_ortu: optionalText(values.alamat_ortu),
     pekerjaan_ayah: optionalText(values.pekerjaan_ayah),
-    pekerjaan_ibu: optionalText(values.pekerjaan_ibu),
+    pekerjaan_ibu: optionalText(normalizePekerjaanIbu(values.pekerjaan_ibu)),
     nama_wali: optionalText(values.nama_wali),
     alamat_wali: optionalText(values.alamat_wali),
     pekerjaan_wali: optionalText(values.pekerjaan_wali),

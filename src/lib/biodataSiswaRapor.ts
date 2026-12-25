@@ -119,6 +119,24 @@ function cleanValue(value: unknown): string {
   return s ? s : "-";
 }
 
+export function normalizePekerjaanIbu(value: unknown): string {
+  const raw = text(value);
+  if (!raw) return "";
+  const lower = raw.toLowerCase().replace(/\s+/g, " ");
+  if (
+    lower === "tidak bekerja" ||
+    lower === "lainnya" ||
+    lower === "mengurus rumah tangga" ||
+    lower === "ibu rumah tangga" ||
+    lower.includes("tidak bekerja") ||
+    lower.includes("rumah tangga") ||
+    lower.startsWith("lainnya")
+  ) {
+    return "Ibu Rumah Tangga";
+  }
+  return raw;
+}
+
 function toIsoDate(value: unknown): string {
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
     const yyyy = value.getUTCFullYear();
@@ -179,7 +197,7 @@ export function getBiodataFormValues(
     nama_ibu: firstNonEmpty(db.nama_ibu, rec.nama_ibu),
     alamat_ortu: firstNonEmpty(db.alamat_ortu, rec.alamat_ortu, rec.alamat),
     pekerjaan_ayah: firstNonEmpty(db.pekerjaan_ayah, rec.pekerjaan_ayah),
-    pekerjaan_ibu: firstNonEmpty(db.pekerjaan_ibu, rec.pekerjaan_ibu),
+    pekerjaan_ibu: normalizePekerjaanIbu(firstNonEmpty(db.pekerjaan_ibu, rec.pekerjaan_ibu)),
     nama_wali: firstNonEmpty(db.nama_wali, rec.nama_wali),
     alamat_wali: firstNonEmpty(db.alamat_wali, rec.alamat_wali),
     pekerjaan_wali: firstNonEmpty(db.pekerjaan_wali, rec.pekerjaan_wali),
