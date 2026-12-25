@@ -11,7 +11,8 @@ export function mergeUjianTahfidzSegments<T extends Record<string, any>>(rows: T
     const endNomor = Number(row.surah_selesai_nomor || startNomor || 0);
     const startNama = String(row.surah_nama || "").trim().toLowerCase();
     const endNama = String(row.surah_selesai_nama || "").trim().toLowerCase();
-    const isMultiSurah = (startNomor && endNomor && endNomor !== startNomor) || (endNama && endNama !== startNama);
+    const isItqon = row.jenis_ujian === "ujian_itqon";
+    const isMultiSurah = isItqon || (startNomor && endNomor && endNomor !== startNomor) || (endNama && endNama !== startNama);
     const tanggalKey = row.tanggal ? new Date(row.tanggal).toISOString().slice(0, 10) : "";
     const key = isMultiSurah
       ? `single:${String(row.id ?? idx)}`

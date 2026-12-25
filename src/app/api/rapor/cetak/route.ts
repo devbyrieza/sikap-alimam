@@ -589,20 +589,20 @@ export async function GET(req: NextRequest) {
       take: 10,
     });
 
-    const jenisUjianRapor = "ujian_pra_target";
+    const jenisUjianRapor = ["ujian_pra_target", "ujian_itqon"];
     const raw_ujian_tahfidz = await prisma.ujianTahfidz.findMany({
-      where: { santri_id: targetSantriId, jenis_ujian: jenisUjianRapor },
+      where: { santri_id: targetSantriId, jenis_ujian: { in: jenisUjianRapor } },
       orderBy: [{ tanggal: "desc" }, { created_at: "desc" }],
       take: 100,
     });
 
     const ujianTahfidzMerged = mergeUjianTahfidzSegments(raw_ujian_tahfidz);
 
-    // Unik berdasarkan jenis_ujian + juz + surah, maksimal 5
+    // Unik berdasarkan jenis_ujian + rentang juz + surah, maksimal 5
     const seenUjian = new Set<string>();
     const ujian_tahfidz: typeof raw_ujian_tahfidz = [];
     for (const u of ujianTahfidzMerged) {
-      const key = `${u.jenis_ujian}_${u.juz || "nojuz"}_${u.surah_nama || "nosurah"}_${u.surah_selesai_nama || "nosurah"}_${u.rentang_bersambung === false ? "pisah" : "sambung"}`;
+      const key = `${u.jenis_ujian}_${u.juz_mulai || "1"}_${u.juz || "nojuz"}_${u.surah_nama || "nosurah"}_${u.surah_selesai_nama || "nosurah"}_${u.rentang_bersambung === false ? "pisah" : "sambung"}`;
       if (!seenUjian.has(key)) {
         seenUjian.add(key);
         ujian_tahfidz.push(u);

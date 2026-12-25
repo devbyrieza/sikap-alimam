@@ -12,6 +12,16 @@
    ====================================================================== */
 @source "../safelist.tsx";
 
+/* local Noto Naskh Arabic (offline, sama seperti panel LCC) */
+@font-face {
+  font-family: 'Noto Naskh Arabic';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/noto-naskh-arabic-arabic.woff2') format('woff2');
+}
+
+
 
 .custom-scrollbar {
   scrollbar-width: thin;
@@ -78,7 +88,7 @@
   --shadow-md:       0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
   --shadow-lg:       0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
   --font-sans:       'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-arabic:     'Amiri', serif;
+  --font-arabic:     'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', 'Sakkal Majalla', serif;
 }
 
 /* -- Reset -----------------------------------------------------------
@@ -107,7 +117,10 @@ body {
 ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
 /* -- Typography ------------------------------------------------------ */
-.font-arabic { font-family: var(--font-arabic); }
+.font-arabic { font-family: var(--font-arabic); line-height: 1.9; letter-spacing: 0; }
+.arabic-text { font-family: var(--font-arabic) !important; letter-spacing: 0; }
+.rapor-table .arabic-text,
+.rapor-table [lang="ar"] { font-family: 'Noto Naskh Arabic', 'Amiri', 'Scheherazade New', serif !important; letter-spacing: 0; }
 
 /* -- Layout ---------------------------------------------------------- */
 .app-layout {

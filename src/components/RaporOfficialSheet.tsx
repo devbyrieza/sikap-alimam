@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { flushSync } from "react-dom";
 import { Printer, Smartphone, ZoomIn, ZoomOut, RotateCcw, Download, HelpCircle, X, CheckCircle2, Loader2 } from "lucide-react";
 import { getOfficialNis } from "@/lib/officialSantri";
-import { surahData, calculateHalaman, searchSurah, getRentangSurahTahfidz } from "@/lib/quran-madinah";
+import { surahData, calculateHalaman, searchSurah, getRentangSurahTahfidz, getRentangJuzItqon } from "@/lib/quran-madinah";
 import { PENGASUHAN_ASPEK, normalizeCatatanMusyrif } from "@/lib/pengasuhanRules";
 import type { BiodataSiswaRapor } from "@/lib/biodataSiswaRapor";
 import { RaporDataDiriPage, RaporSekolahIdentitasPage } from "@/components/RaporIdentitasSheets";
@@ -358,8 +358,6 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const absenAkad = absen_akademik || { sakit: 0, izin: 0, alpha: 0, total: 0 };
   const absenHalaq = absen_halaqoh || absen || { sakit: 0, izin: 0, alpha: 0, total: 0 };
   const paper = PAPER_SIZES[paperKey];
-  // Skala cetak aman: muat 1 lembar per halaman di F4 maupun A4
-  const printScale = paper.contentHeightMm > 280 ? Number((275 / paper.contentHeightMm).toFixed(3)) : 1;
   const displayNis = (santri?.nama ? getOfficialNis(santri.nama) : null) || santri?.nis || "-";
   const tanggalRaporText = tanggalRapor.toLocaleDateString("id-ID", {
     day: "numeric",
@@ -463,7 +461,20 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   };
 
   const formatExamIndo = (u: any) => {
+    const jenisKey = String(u?.jenis_ujian || "").toLowerCase();
     const jenis = u.jenis_ujian ? u.jenis_ujian.replace(/_/g, " ").toUpperCase() : (isRaporAkhir ? "UJIAN TARGET" : "UJIAN PRA TARGET");
+
+    if (jenisKey === "ujian_itqon") {
+      const rentangJuz = getRentangJuzItqon(u);
+      const rawHal = u.jumlah_halaman !== null && u.jumlah_halaman !== undefined ? Number(u.jumlah_halaman) : null;
+      const halValue = rawHal && rawHal >= 15 ? rawHal : rentangJuz.jumlahJuz * 20;
+      return {
+        jenis,
+        materi: rentangJuz.label,
+        halText: `${halValue} Halaman`,
+        halValue,
+      };
+    }
 
     const isMultiSurah = isMultiSurahUjian(u);
     const surahAwal = getLatinSurahName(u.surah_nama || u.surah_nomor);
@@ -540,6 +551,22 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const formatExamArab = (u: any) => {
     let jenisArab = "اختبار القرآن الكريم";
     const j = (u.jenis_ujian || "").toLowerCase();
+
+    if (j === "ujian_itqon") {
+      const rentangJuz = getRentangJuzItqon(u);
+      const rawHal = u.jumlah_halaman !== null && u.jumlah_halaman !== undefined ? Number(u.jumlah_halaman) : null;
+      const halValue = rawHal && rawHal >= 15 ? rawHal : rentangJuz.jumlahJuz * 20;
+      const materiArab = rentangJuz.mulai === rentangJuz.selesai
+        ? `الجزء ${toArabicNum(rentangJuz.mulai)}`
+        : `الأجزاء ${toArabicNum(rentangJuz.mulai)} - ${toArabicNum(rentangJuz.selesai)}`;
+      return {
+        jenisArab: "اختبار الإتقان",
+        materiArab,
+        halTextArab: halValue ? `${toArabicNum(halValue)} صفحة` : null,
+        halValue,
+      };
+    }
+
     if (j.includes("pra_target") || j.includes("pratarget")) {
       jenisArab = "اختبار ما قبل الهدف";
     } else if (j.includes("target")) {
@@ -624,9 +651,9 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
     return { jenisArab, materiArab, halTextArab, halValue };
   };
 
-  // Rapor Tahfidz menampilkan hasil Ujian Pra-Target (Ujian Target belum tentu terlaksana)
-  const jenisUjianHalaqoh = "ujian_pra_target";
-  const ujianHalaqoh = (ujian_tahfidz || []).filter((u: any) => u.jenis_ujian === jenisUjianHalaqoh);
+  // Rapor Tahfidz menampilkan hasil Ujian Pra-Target dan Ujian Itqon
+  const jenisUjianHalaqoh = ["ujian_pra_target", "ujian_itqon"];
+  const ujianHalaqoh = (ujian_tahfidz || []).filter((u: any) => jenisUjianHalaqoh.includes(String(u.jenis_ujian || "")));
   let sikapGrade = "-";
   if (ujianHalaqoh.length > 0) {
     const avgNilaiSikap = ujianHalaqoh.reduce((acc: number, curr: any) => acc + (Number(curr.nilai_sikap) || 0), 0) / ujianHalaqoh.length;
@@ -752,7 +779,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         clone.style.minHeight = `${cloneHeight}px`;
         clone.style.maxHeight = `${cloneHeight}px`;
         clone.style.boxSizing = "border-box";
-        clone.style.padding = "11mm 9mm 2mm 9mm"; // Sesuai margin cetak resmi
+        clone.style.padding = "11mm 9mm 8mm 9mm"; // Sesuai margin cetak resmi
         clone.style.margin = "0";
         clone.style.boxShadow = "none";
         clone.style.border = "none";
@@ -1339,12 +1366,11 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           }
 
           .rapor-page {
-            zoom: ${printScale};
             max-width: 100% !important;
             width: 100% !important;
             box-shadow: none !important;
             border: none !important;
-            padding: 11mm 9mm 2mm 9mm !important;
+            padding: 11mm 9mm 8mm 9mm !important;
             box-sizing: border-box !important;
             border-radius: 0 !important;
             margin: 0 !important;
@@ -1376,6 +1402,16 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
           .rapor-page .rapor-identity-wrapper {
             justify-content: flex-start !important;
+          }
+
+          .rapor-main-content {
+            display: flex !important;
+            flex-direction: column !important;
+            flex: 1 0 auto !important;
+          }
+
+          .rapor-signature-area {
+            margin-top: auto !important;
           }
 
           .page-break {
@@ -1800,7 +1836,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             height: "100%"
           }}
         >
-          <div>
+          <div className="rapor-main-content">
             {/* Kop Surat Resmi */}
             <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
@@ -2061,6 +2097,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
             {/* AREA TANDA TANGAN AKADEMIK (3 Kolom) + QR CODE */}
             <div 
+              className="rapor-signature-area"
               style={{ 
                 display: "flex", 
                 justifyContent: "space-between", 
@@ -2222,7 +2259,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             height: "100%"
           }}
         >
-          <div>
+          <div className="rapor-main-content">
             {/* Kop Surat Resmi Halaman 2 */}
             <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
@@ -2658,6 +2695,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
             {/* 5. AREA TANDA TANGAN (3 Kolom) + QR CODE */}
             <div 
+              className="rapor-signature-area"
               style={{ 
                 display: "flex", 
                 justifyContent: "space-between", 
@@ -2819,7 +2857,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             height: "100%"
           }}
         >
-          <div>
+          <div className="rapor-main-content">
             {/* Kop Surat Resmi Halaman 3 */}
             <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
@@ -3110,7 +3148,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* AREA TANDA TANGAN (3 Kolom) + QR CODE RESMI PENGASUHAN */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div className="rapor-signature-area" style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1.05fr 1.55fr", textAlign: "center", fontSize: "10.5px", gap: "6px", flex: 1, marginRight: "16px", minWidth: 0 }}>
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
