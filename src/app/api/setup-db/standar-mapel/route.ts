@@ -159,7 +159,7 @@ export async function GET() {
         newKategori = "umum";
         newNamaArab = "تكنولوجيا المعلومات";
       } else if (nama.includes("entrepreneur") || nama.includes("kewirausahaan")) {
-        newNama = "Entrepreneurship";
+        newNama = "Kewirausahaan";
         newKategori = "umum";
         newNamaArab = "ريادة الأعمال";
       } else if (nama.includes("pjok") || nama.includes("olahraga")) {

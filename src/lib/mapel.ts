@@ -100,7 +100,7 @@ export function getStandardMapelName(rawName: string, isMA: boolean = false): st
     return "Tafsir";
   }
   if (low.includes("entrepreneurship") || low.includes("kewirausahaan")) {
-    return "Entrepreneurship";
+    return "Kewirausahaan";
   }
 
   return name;
@@ -124,5 +124,6 @@ export function getMapelAliases(standardName: string): string[] {
   if (low === "matematika") return ["Matematika", "MTK"];
   if (low === "ipa terpadu") return ["IPA Terpadu", "IPA"];
   if (low === "ips terpadu") return ["IPS Terpadu", "IPS"];
+  if (low === "kewirausahaan" || low === "entrepreneurship") return ["Kewirausahaan", "Entrepreneurship"];
   return [standardName];
 }

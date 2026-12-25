@@ -62,7 +62,7 @@ async function main() {
     { id_mapel: '6', nama: 'Nahwu', kategori: 'bahasa' },
     { id_mapel: '7', nama: 'Shorf', kategori: 'bahasa' },
     { id_mapel: '8', nama: 'Bahasa Arab', kategori: 'bahasa' },
-    { id_mapel: '9', nama: 'Entrepreneurship', kategori: 'umum' },
+    { id_mapel: '9', nama: 'Kewirausahaan', kategori: 'umum' },
     { id_mapel: '10', nama: 'Bahasa Indonesia', kategori: 'umum' },
     { id_mapel: '11', nama: 'Bahasa Inggris', kategori: 'umum' },
     { id_mapel: '12', nama: 'Matematika', kategori: 'umum' },

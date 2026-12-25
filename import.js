@@ -10,7 +10,7 @@ const data = [
   { nama: 'Muhammad Ikbal', mapel: ['[7 MTs] Shorof', '[IL] Shorof', '[7 MTs] Tahsin', '[IL] Tahsin'] },
   { nama: 'Muhammad Thoriq', mapel: ['[7 MTs] Siroh', '[IL] Siroh', '[7 MTs] Hadits', '[IL] Hadits'] },
   { nama: 'Rieza Eka Tomara', mapel: ['[7 MTs] Matematika'] },
-  { nama: 'Teguh Hudaya', mapel: ['[7 MTs] Entrepreneurship', '[IL] Entrepreneurship'] },
+  { nama: 'Teguh Hudaya', mapel: ['[7 MTs] Kewirausahaan', '[IL] Kewirausahaan'] },
   { nama: 'Wahab Rajasam', mapel: ['[7 MTs] Fiqih', '[IL] Fiqih'] },
   { nama: 'Wahyudi Pranata', mapel: ['[7 MTs] Bahasa Arab'] },
   { nama: 'Bachtiar', mapel: ['[7 MTs] Bahasa Inggris'] }

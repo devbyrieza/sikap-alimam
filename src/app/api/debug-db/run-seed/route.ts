@@ -5,12 +5,12 @@ const prisma = new PrismaClient();
 
 const MAPEL_7MTS = [
   "Akidah", "Hadis", "Fiqh", "Siroh Nabi", "Kitabah", "Shorf", "Bahasa Arab",
-  "Entrepreneurship", "Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Tahsin/Tahfidz Al-Quran"
+  "Kewirausahaan", "Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Tahsin/Tahfidz Al-Quran"
 ];
 
 const MAPEL_IL = [
   "Akidah", "Hadis", "Fiqh", "Siroh Nabi", "Kitabah", "Tadribat Alal Anmath",
-  "Nahwu", "Shorf", "Bahasa Arab", "Entrepreneurship", "Tahsin/Tahfiz Al Quran"
+  "Nahwu", "Shorf", "Bahasa Arab", "Kewirausahaan", "Tahsin/Tahfiz Al Quran"
 ];
 
 const SANTRI_MTS = OFFICIAL_SANTRI_LIST.filter(s => s.kelas === "7 MTs");

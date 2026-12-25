@@ -90,6 +90,7 @@ const ARAB_DICT: Record<string, string> = {
   "Kimia": "الكيمياء",
   "TIK": "تكنولوجيا المعلومات",
   "Informatika": "المعلوماتية",
+  "Kewirausahaan": "ريادة الأعمال",
   "Entrepreneurship": "ريادة الأعمال",
   "Tadribat 'alal Anmath": "تدريبات على الأنماط",
   "Tadribat Alal Anmath": "تدريبات على الأنماط",
@@ -109,7 +110,7 @@ const getKategoriMapel = (namaStd: string, rawKat?: string): "syariah" | "bahasa
   const low = namaStd.toLowerCase();
   if (["akidah", "hadis", "fikih", "ushul fikih", "sirah", "tahsin", "tahfidz", "adab", "akhlak", "tauhid", "tafsir", "tajwid", "mahfudzot"].some((k) => low.includes(k))) return "syariah";
   if (["bahasa arab", "nahwu", "shorof", "kitabah", "muthola", "imla", "khot", "insya", "muhadatsah"].some((k) => low.includes(k))) return "bahasa";
-  if (["matematika", "ipa", "ips", "bahasa indonesia", "bahasa inggris", "ppkn", "pkn", "tik", "informatika", "entrepreneurship", "sejarah", "geografi", "ekonomi", "sosiologi", "biologi", "fisika", "kimia", "pjok", "prakarya"].some((k) => low.includes(k))) return "umum";
+  if (["matematika", "ipa", "ips", "bahasa indonesia", "bahasa inggris", "ppkn", "pkn", "tik", "informatika", "kewirausahaan", "entrepreneurship", "sejarah", "geografi", "ekonomi", "sosiologi", "biologi", "fisika", "kimia", "pjok", "prakarya"].some((k) => low.includes(k))) return "umum";
   if (rawKat === "syariah" || rawKat === "bahasa" || rawKat === "umum") return rawKat;
   return "syariah";
 };

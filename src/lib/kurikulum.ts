@@ -30,7 +30,7 @@ export const KURIKULUM_7_MTS: MapelKurikulumItem[] = [
   { nama: "Bahasa Inggris", kategori: "umum" },
   { nama: "Matematika", kategori: "umum" },
   { nama: "IPA Terpadu", kategori: "umum" },
-  { nama: "Entrepreneurship", kategori: "umum" },
+  { nama: "Kewirausahaan", kategori: "umum" },
 ];
 
 export const KURIKULUM_IL: MapelKurikulumItem[] = [
@@ -52,5 +52,5 @@ export const KURIKULUM_IL: MapelKurikulumItem[] = [
   { nama: "Khitobah", nama_arab: "الخطابة", kategori: "syariah" },
 
   // 3. Keterampilan
-  { nama: "Entrepreneurship", kategori: "umum" },
+  { nama: "Kewirausahaan", kategori: "umum" },
 ];

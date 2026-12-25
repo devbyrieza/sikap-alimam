@@ -1016,7 +1016,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       // Bersihkan offscreen container
       document.body.removeChild(offscreen);
 
-      setDownloadProgress(`Menyusun lembar PDF resmi ${isIL ? 4 : 5} Halaman ${paper.short}...`);
+      setDownloadProgress(`Menyusun lembar PDF resmi 5 Halaman ${paper.short}...`);
 
       // Susun Dokumen jsPDF sesuai ukuran kertas terpilih
       const pdf = new jsPDF({
@@ -1163,9 +1163,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const pengampuHalaqohNama = santri?.pengampu_halaqoh || (
     isMTs ? "M. Iqbal" : "Wahyudi Pranata, Lc."
   );
-  const halamanRapor = isIL
-    ? { akademik: 2, tahfidz: 3, pengasuhan: 4, total: 4 }
-    : { akademik: 3, tahfidz: 4, pengasuhan: 5, total: 5 };
+  const halamanRapor = { akademik: 3, tahfidz: 4, pengasuhan: 5, total: 5 };
 
   return (
     <div id="rapor-print-container" className="rapor-root-print-wrapper" style={{ width: "100%", maxWidth: "100%", margin: "0 auto", boxSizing: "border-box" }}>
@@ -1835,18 +1833,14 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           className="rapor-fit-content print:transform-none print:m-0 print:w-full flex flex-col items-center"
         >
           {/* ========================================================================= */}
-          {/* HALAMAN IDENTITAS SEKOLAH (MTs & MA) / DATA DIRI                            */}
+          {/* HALAMAN IDENTITAS SEKOLAH (MTs, MA & IL) / DATA DIRI                         */}
           {/* ========================================================================= */}
-          {!isIL && (
-            <>
-              <RaporSekolahIdentitasPage
-                jenjang={isMA ? "MA" : "MTs"}
-                paper={paper}
-                id="rapor-page-sekolah"
-              />
-              <div className="page-break my-8 no-print border-b-2 border-dashed border-slate-300 w-[794px] mx-auto print:hidden max-w-full" />
-            </>
-          )}
+          <RaporSekolahIdentitasPage
+            jenjang={isMA || isIL ? "MA" : "MTs"}
+            paper={paper}
+            id="rapor-page-sekolah"
+          />
+          <div className="page-break my-8 no-print border-b-2 border-dashed border-slate-300 w-[794px] mx-auto print:hidden max-w-full" />
           <RaporDataDiriPage
             id="rapor-page-0"
             biodata={profilSiswa}
@@ -1917,7 +1911,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 return (
                   <>
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
-                      كشف درجات وتقويم {faseArab} {semesterArab}
+                      كشف درجات {faseArab} {semesterArab}
                     </h1>
                     <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
@@ -2341,7 +2335,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 return (
                   <>
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
-                      كشف تقويم القرآن الكريم وتلاوته {faseArab} {semesterArab}
+                      كشف تحفيظ القرآن {faseArab} {semesterArab}
                     </h1>
                     <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
@@ -2451,7 +2445,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </thead>
                 <tbody>
                   <tr style={{ backgroundColor: "white" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px" }}>1. Sopan Santun</td>
+                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px" }}>1. Adab &amp; Suluk</td>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12px" }}>{sikapGrade}</td>
                     <td style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">{toArabicPredikat(sikapGrade)}</td>
                     <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13px" }} dir="rtl">١. السلوك والأدب</td>
@@ -2463,22 +2457,16 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13px" }} dir="rtl">٢. المواظبة والانضباط</td>
                   </tr>
                   <tr style={{ backgroundColor: "white" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px" }}>3. Kebersihan</td>
+                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px" }}>3. Motivasi &amp; Kemandirian</td>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12px" }}>{sikapGrade}</td>
                     <td style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">{toArabicPredikat(sikapGrade)}</td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13px" }} dir="rtl">٣. النظافة</td>
+                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13px" }} dir="rtl">٣. الهمة</td>
                   </tr>
                   <tr style={{ backgroundColor: "#fafafa" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px" }}>4. Kerapian</td>
+                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px" }}>4. Kerja Sama</td>
                     <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12px" }}>{sikapGrade}</td>
                     <td style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">{toArabicPredikat(sikapGrade)}</td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13px" }} dir="rtl">٤. الترتيب والهندام</td>
-                  </tr>
-                  <tr style={{ backgroundColor: "white" }}>
-                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px" }}>5. Kerja Sama</td>
-                    <td className="border-divider-mid" style={{ border: "1px solid #94a3b8", borderRight: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12px" }}>{sikapGrade}</td>
-                    <td style={{ border: "1px solid #94a3b8", borderLeft: "2px solid #000000", padding: "3.5px 8px", textAlign: "center", fontWeight: "bold", fontSize: "12.5px", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif" }} dir="rtl">{toArabicPredikat(sikapGrade)}</td>
-                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13px" }} dir="rtl">٥. التعاون والمشاركة</td>
+                    <td style={{ border: "1px solid #94a3b8", padding: "3.5px 8px", textAlign: "right", fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "13px" }} dir="rtl">٤. التعاون والمشاركة</td>
                   </tr>
                 </tbody>
               </table>
@@ -2940,7 +2928,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 return (
                   <>
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
-                      كشف تقويم رعاية الطلاب والسلوك في السكن {faseArab} {semesterArab}
+                      كشف رعاية الطلاب والسلوك في السكن {faseArab} {semesterArab}
                     </h1>
                     <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي

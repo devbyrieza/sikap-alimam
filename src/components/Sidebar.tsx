@@ -202,7 +202,7 @@ export const ROLE_LABEL: Record<string, string> = {
   GURU_ADE: "Guru Bahasa Indonesia",
   GURU_ARIFIN: "Guru Akidah",
   GURU_HARDIANSYAH: "Guru IPA Terpadu",
-  GURU_TEGUH: "Guru Entrepreneurship",
+  GURU_TEGUH: "Guru Kewirausahaan",
   GURU_IMAM: "Guru Asatidz",
   GURU_SAIF: "Guru Asatidz",
   GURU_BACHTIAR: "Guru Bahasa Inggris (Bachtiar)",

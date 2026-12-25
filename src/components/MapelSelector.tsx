@@ -35,7 +35,7 @@ export const MAPEL_PER_KELAS: Record<string, { kategori: string; items: string[]
         "Bahasa Inggris",
         "Matematika",
         "IPA Terpadu",
-        "Entrepreneurship",
+        "Kewirausahaan",
       ],
     },
   ],
@@ -50,7 +50,7 @@ export const MAPEL_PER_KELAS: Record<string, { kategori: string; items: string[]
     },
     {
       kategori: "Umum & Keterampilan",
-      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Entrepreneurship"],
+      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Kewirausahaan"],
     },
   ],
   "9 MTs": [
@@ -64,7 +64,7 @@ export const MAPEL_PER_KELAS: Record<string, { kategori: string; items: string[]
     },
     {
       kategori: "Umum & Keterampilan",
-      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Entrepreneurship"],
+      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Kewirausahaan"],
     },
   ],
   "IL": [
@@ -94,7 +94,7 @@ export const MAPEL_PER_KELAS: Record<string, { kategori: string; items: string[]
     {
       kategori: "Keterampilan",
       items: [
-        "Entrepreneurship",
+        "Kewirausahaan",
       ],
     },
   ],
@@ -109,7 +109,7 @@ export const MAPEL_PER_KELAS: Record<string, { kategori: string; items: string[]
     },
     {
       kategori: "Umum & Keterampilan",
-      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Entrepreneurship"],
+      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "IPA Terpadu", "Kewirausahaan"],
     },
   ],
   "11 MA": [
@@ -123,7 +123,7 @@ export const MAPEL_PER_KELAS: Record<string, { kategori: string; items: string[]
     },
     {
       kategori: "Umum & Keterampilan",
-      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "Entrepreneurship"],
+      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "Kewirausahaan"],
     },
   ],
   "12 MA": [
@@ -137,7 +137,7 @@ export const MAPEL_PER_KELAS: Record<string, { kategori: string; items: string[]
     },
     {
       kategori: "Umum & Keterampilan",
-      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "Entrepreneurship"],
+      items: ["Bahasa Indonesia", "Bahasa Inggris", "Matematika", "Kewirausahaan"],
     },
   ],
 };

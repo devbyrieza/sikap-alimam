@@ -22,7 +22,7 @@ const MAPEL_7MTS = [
   "Kitabah",
   "Shorf",
   "Bahasa Arab",
-  "Entrepreneurship",
+  "Kewirausahaan",
   "Bahasa Indonesia",
   "Bahasa Inggris",
   "Matematika",
@@ -40,7 +40,7 @@ const MAPEL_IL = [
   "Nahwu",
   "Shorf",
   "Bahasa Arab",
-  "Entrepreneurship",
+  "Kewirausahaan",
   "Tahsin/Tahfiz Al Quran",
 ];
 

@@ -41,7 +41,7 @@ export const DISTRIBUSI_GURU_DATA = [
   {
     namaMatch: ["Teguh Hudaya", "Teguh"],
     namaResmi: "Teguh Hudaya, Lc., M.M.",
-    mapelString: "7 MTs: Entrepreneurship; IL: Entrepreneurship" },
+    mapelString: "7 MTs: Kewirausahaan; IL: Kewirausahaan" },
   {
     namaMatch: ["Wahab Rajasam", "Wahab"],
     namaResmi: "Wahab Rajasam, M.Pd.",

@@ -165,7 +165,7 @@ INSERT INTO pegawai (id, nip, nama_lengkap, no_hp, email, kategori_pegawai, jaba
 (gen_random_uuid(), '3202290106940002', 'Muhammad Thoriq Ibn Ziyad, Lc, M.Ag', '085797220373', 'biezie.sundanese@gmail.com', 'GURU', 'Pengajar / Guru', 'Hadis, Siroh Nabi'),
 (gen_random_uuid(), '3202091101990007', 'Ramdan', '085703459162', 'Marjinal145@gmail.com', 'GURU', 'Pengajar / Guru', 'TIK'),
 (gen_random_uuid(), '1609010706970003', 'Rieza Eka Tomara, S.Kom', '081271414441', 'riezaekatomara@gmail.com', 'GURU', 'Kadiv IT & Pengajar', 'Matematika'),
-(gen_random_uuid(), '2026087393', 'Teguh Hudaya, Lc, M.M', '081398225358', 'teguh.hudaya@gmail.com', 'GURU', 'Pengajar / Guru', 'Entrepreneurship'),
+(gen_random_uuid(), '2026087393', 'Teguh Hudaya, Lc, M.M', '081398225358', 'teguh.hudaya@gmail.com', 'GURU', 'Pengajar / Guru', 'Kewirausahaan'),
 (gen_random_uuid(), '2026089999', 'Ust. Presentasi (Resmi), Lc.', NULL, 'presentasi.guru@pesantren-alimam.com', 'GURU', 'Pengajar / Guru', 'Bahasa Arab, Tahfidz'),
 (gen_random_uuid(), '2026086778', 'Wahab Rajasam, M.Pd', '081326611671', 'prof.wahabrajasam35@gmail.com', 'GURU', 'Mudir Pesantren & Pengajar', 'Fiqh'),
 (gen_random_uuid(), '1901072302950001', 'Wahyudi Pranata, Lc', '082316228728', 'wahyudipra95@gmail.com', 'GURU', 'Kadiv Pengasuhan & Musyrif', 'Bahasa Arab')
