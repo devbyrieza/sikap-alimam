@@ -1880,7 +1880,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div className="rapor-main-content">
             {/* Kop Surat Resmi */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "10px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
               <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
                 <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
@@ -1892,7 +1892,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Judul Arab & Terjemahan */}
-            <div className="text-center" style={{ marginBottom: "6px" }}>
+            <div className="text-center" style={{ marginBottom: "10px" }}>
               {(() => {
                 let marhalah = "للمرحلة المتوسطة"; // Default MTs
                 let indoMarhalah = "TINGKAT MADRASAH TSANAWIYAH (MTs)";
@@ -1913,7 +1913,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
                       كشف درجات {faseArab} {semesterArab}
                     </h1>
-                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
+                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 8px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
@@ -1928,7 +1928,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri */}
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "10px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div>
                 <div className="w-full overflow-x-auto">
 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
@@ -2146,6 +2146,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 alignItems: "stretch",
                 width: "100%",
                 boxSizing: "border-box",
+                paddingTop: "10px",
                 marginTop: "8px", 
                 fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" 
               }}
@@ -2304,7 +2305,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div className="rapor-main-content">
             {/* Kop Surat Resmi Halaman 2 */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "10px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
               <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
                 <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
@@ -2316,7 +2317,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Judul Arab & Terjemahan Halaman 2 */}
-            <div className="text-center" style={{ marginBottom: "6px" }}>
+            <div className="text-center" style={{ marginBottom: "10px" }}>
               {(() => {
                 let marhalah = "للمرحلة المتوسطة";
                 let indoMarhalah = "TINGKAT MADRASAH TSANAWIYAH (MTs)";
@@ -2337,7 +2338,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
                       كشف تحفيظ القرآن {faseArab} {semesterArab}
                     </h1>
-                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
+                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 8px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
@@ -2352,7 +2353,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri Halaman 2 */}
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "10px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div>
                 <div className="w-full overflow-x-auto">
 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
@@ -2739,6 +2740,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 alignItems: "stretch",
                 width: "100%",
                 boxSizing: "border-box",
+                paddingTop: "10px",
                 marginTop: "8px", 
                 fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" 
               }}
@@ -2897,7 +2899,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div className="rapor-main-content">
             {/* Kop Surat Resmi Halaman 3 */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "6px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "10px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
               <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
                 <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
@@ -2909,7 +2911,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Judul Halaman 3: Rapor Kepengasuhan & Karakter Asrama */}
-            <div className="text-center" style={{ marginBottom: "6px" }}>
+            <div className="text-center" style={{ marginBottom: "10px" }}>
               {(() => {
                 let marhalah = "للمرحلة المتوسطة";
                 let indoMarhalah = "TINGKAT MADRASAH TSANAWIYAH (MTs)";
@@ -2930,7 +2932,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
                       كشف رعاية الطلاب والسلوك في السكن {faseArab} {semesterArab}
                     </h1>
-                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 4px 0" }}>
+                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 8px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
@@ -2945,7 +2947,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri & Domisili Asrama */}
-            <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11.5px", marginBottom: "6px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11.5px", marginBottom: "10px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ flex: 1 }}>
                 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
                   <tbody>
@@ -2968,7 +2970,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 </table>
               </div>
               <div style={{ flex: 1, textAlign: "right" }}>
-                <table className="biodata-table" style={{ display: "inline-block", textAlign: "left", border: "none", borderCollapse: "separate" }}>
+                <table className="biodata-table" style={{ width: "auto", display: "inline-block", textAlign: "left", border: "none", borderCollapse: "separate" }}>
                   <tbody>
                     <tr style={{ border: "none" }}>
                       <td style={{ width: 110, padding: "1.5px 0", whiteSpace: "nowrap", border: "none" }}>Kamar Aktif</td>
@@ -3186,7 +3188,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* AREA TANDA TANGAN (3 Kolom) + QR CODE RESMI PENGASUHAN */}
-            <div className="rapor-signature-area" style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div className="rapor-signature-area" style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", paddingTop: "10px", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1.05fr 1.55fr", textAlign: "center", fontSize: "10.5px", gap: "6px", flex: 1, marginRight: "16px", minWidth: 0 }}>
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
