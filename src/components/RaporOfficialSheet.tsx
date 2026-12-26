@@ -28,7 +28,7 @@ const PAPER_SIZES: Record<
     widthMm: 215,
     heightMm: 330,
     cssSize: "215mm 330mm",
-    contentHeightMm: 310,
+    contentHeightMm: 315,
   },
   A4: {
     label: "A4 — 210 × 297 mm",
@@ -36,7 +36,7 @@ const PAPER_SIZES: Record<
     widthMm: 210,
     heightMm: 297,
     cssSize: "210mm 297mm",
-    contentHeightMm: 277,
+    contentHeightMm: 282,
   },
   Letter: {
     label: "Letter — 216 × 279 mm",
@@ -44,7 +44,7 @@ const PAPER_SIZES: Record<
     widthMm: 215.9,
     heightMm: 279.4,
     cssSize: "216mm 279mm",
-    contentHeightMm: 259,
+    contentHeightMm: 264.4,
   },
   Legal: {
     label: "Legal — 216 × 356 mm",
@@ -52,7 +52,7 @@ const PAPER_SIZES: Record<
     widthMm: 215.9,
     heightMm: 355.6,
     cssSize: "216mm 356mm",
-    contentHeightMm: 335,
+    contentHeightMm: 340.6,
   },
 };
 
@@ -63,6 +63,120 @@ interface RaporOfficialSheetProps {
 }
 
 type PaperSpec = (typeof PAPER_SIZES)[PaperKey];
+
+type SavedInlineStyle = {
+  el: HTMLElement;
+  prop: string;
+  value: string;
+  priority: string;
+};
+
+function fitRaporCloneToPage(page: HTMLElement): number {
+  const wrapper = page.querySelector<HTMLElement>(".rapor-content-wrapper");
+  if (!wrapper) return 1;
+  const targetH = wrapper.clientHeight;
+  const targetW = wrapper.clientWidth;
+  const neededH = wrapper.scrollHeight;
+  if (targetH <= 0 || targetW <= 0 || neededH <= targetH + 0.5) return 1;
+
+  const scale = Math.max(0.35, (targetH - 2) / neededH);
+  wrapper.style.transformOrigin = "top left";
+  wrapper.style.transform = `scale(${scale})`;
+  wrapper.style.width = `${targetW / scale}px`;
+  wrapper.style.height = `${targetH / scale}px`;
+  wrapper.style.minHeight = `${targetH / scale}px`;
+  wrapper.style.maxHeight = `${targetH / scale}px`;
+  return scale;
+}
+
+function measureRaporPrintScale(original: HTMLElement, paper: PaperSpec): number {
+  const cloneHeight = Math.round(794 * (paper.heightMm / paper.widthMm));
+  const offscreen = document.createElement("div");
+  offscreen.style.position = "fixed";
+  offscreen.style.left = "-99999px";
+  offscreen.style.top = "0";
+  offscreen.style.width = "794px";
+  offscreen.style.zIndex = "-9999";
+  offscreen.style.backgroundColor = "#ffffff";
+  document.body.appendChild(offscreen);
+
+  try {
+    const clone = original.cloneNode(true) as HTMLElement;
+    clone.removeAttribute("id");
+    clone.className = "rapor-page mx-auto bg-white";
+    clone.style.width = "794px";
+    clone.style.minWidth = "794px";
+    clone.style.maxWidth = "794px";
+    clone.style.height = `${cloneHeight}px`;
+    clone.style.minHeight = `${cloneHeight}px`;
+    clone.style.maxHeight = `${cloneHeight}px`;
+    clone.style.boxSizing = "border-box";
+    clone.style.padding = "9mm 9mm 6mm 9mm";
+    clone.style.margin = "0";
+    clone.style.boxShadow = "none";
+    clone.style.border = "none";
+    clone.style.borderRadius = "0";
+    clone.style.transform = "none";
+    clone.style.backgroundColor = "#ffffff";
+    clone.style.overflow = "hidden";
+
+    const wrapper = clone.querySelector<HTMLElement>(".rapor-content-wrapper");
+    if (wrapper) {
+      wrapper.style.height = "100%";
+      wrapper.style.minHeight = "100%";
+      wrapper.style.maxHeight = "100%";
+      wrapper.style.display = "flex";
+      wrapper.style.flexDirection = "column";
+      wrapper.style.justifyContent = clone.querySelector(".rapor-identity-wrapper")
+        ? "flex-start"
+        : "space-between";
+      wrapper.style.boxSizing = "border-box";
+    }
+
+    offscreen.appendChild(clone);
+    return fitRaporCloneToPage(clone);
+  } finally {
+    document.body.removeChild(offscreen);
+  }
+}
+
+function applyRaporPrintFit(paper: PaperSpec): SavedInlineStyle[] {
+  const saved: SavedInlineStyle[] = [];
+  const setImportant = (el: HTMLElement, prop: string, value: string) => {
+    saved.push({
+      el,
+      prop,
+      value: el.style.getPropertyValue(prop),
+      priority: el.style.getPropertyPriority(prop),
+    });
+    el.style.setProperty(prop, value, "important");
+  };
+
+  const pages = Array.from(
+    document.querySelectorAll<HTMLElement>("#rapor-print-container .rapor-page")
+  );
+  for (const page of pages) {
+    const scale = measureRaporPrintScale(page, paper);
+    if (scale >= 0.999) continue;
+    const wrapper = page.querySelector<HTMLElement>(".rapor-content-wrapper");
+    if (!wrapper) continue;
+    setImportant(page, "overflow", "hidden");
+    setImportant(wrapper, "transform", `scale(${scale})`);
+    setImportant(wrapper, "transform-origin", "top left");
+    setImportant(wrapper, "width", `${100 / scale}%`);
+    setImportant(wrapper, "height", `${paper.contentHeightMm / scale}mm`);
+    setImportant(wrapper, "min-height", `${paper.contentHeightMm / scale}mm`);
+    setImportant(wrapper, "max-height", `${paper.contentHeightMm / scale}mm`);
+  }
+  return saved;
+}
+
+function restoreInlineStyles(saved: SavedInlineStyle[]) {
+  for (const item of saved) {
+    if (item.value) item.el.style.setProperty(item.prop, item.value, item.priority);
+    else item.el.style.removeProperty(item.prop);
+  }
+}
 
 const WAHYUDI_TTD_SRC = "/ttd/ttd-wahyudi.png";
 
@@ -271,6 +385,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const [tanggalRapor, setTanggalRapor] = useState<Date>(() => new Date());
   const fitContainerRef = useRef<HTMLDivElement>(null);
   const fitContentRef = useRef<HTMLDivElement>(null);
+  const savedPrintFitRef = useRef<SavedInlineStyle[]>([]);
+  const paper = PAPER_SIZES[paperKey];
 
   useEffect(() => {
     if (showGuideModal || isDownloading) {
@@ -289,17 +405,23 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       prevTitle = document.title;
       document.title = "";
       flushSync(() => setTanggalRapor(new Date()));
+      restoreInlineStyles(savedPrintFitRef.current);
+      savedPrintFitRef.current = applyRaporPrintFit(paper);
     };
     const handleAfterPrint = () => {
       document.title = prevTitle;
+      restoreInlineStyles(savedPrintFitRef.current);
+      savedPrintFitRef.current = [];
     };
     window.addEventListener("beforeprint", handleBeforePrint);
     window.addEventListener("afterprint", handleAfterPrint);
     return () => {
       window.removeEventListener("beforeprint", handleBeforePrint);
       window.removeEventListener("afterprint", handleAfterPrint);
+      restoreInlineStyles(savedPrintFitRef.current);
+      savedPrintFitRef.current = [];
     };
-  }, []);
+  }, [paper]);
 
   useEffect(() => {
     if (defaultPaper && defaultPaper in PAPER_SIZES) {
@@ -399,7 +521,6 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
   const kesehatanRapor = pengasuhanData?.kesehatan || null;
   const absenAkad = absen_akademik || { sakit: 0, izin: 0, alpha: 0, total: 0 };
   const absenHalaq = absen_halaqoh || absen || { sakit: 0, izin: 0, alpha: 0, total: 0 };
-  const paper = PAPER_SIZES[paperKey];
   const displayNis = (santri?.nama ? getOfficialNis(santri.nama) : null) || santri?.nis || "-";
   const tanggalRaporText = tanggalRapor.toLocaleDateString("id-ID", {
     day: "numeric",
@@ -722,8 +843,10 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
 
   const cetakRapor = useCallback(() => {
     flushSync(() => setTanggalRapor(new Date()));
+    restoreInlineStyles(savedPrintFitRef.current);
+    savedPrintFitRef.current = applyRaporPrintFit(paper);
     window.print();
-  }, []);
+  }, [paper]);
 
   const handleDirectDownloadPdf = async () => {
     if (isDownloading) return;
@@ -821,7 +944,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         clone.style.minHeight = `${cloneHeight}px`;
         clone.style.maxHeight = `${cloneHeight}px`;
         clone.style.boxSizing = "border-box";
-        clone.style.padding = "11mm 9mm 8mm 9mm"; // Sesuai margin cetak resmi
+        clone.style.padding = "9mm 9mm 6mm 9mm"; // Sesuai margin cetak resmi
         clone.style.margin = "0";
         clone.style.boxShadow = "none";
         clone.style.border = "none";
@@ -873,6 +996,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           })
         );
 
+        fitRaporCloneToPage(cloneSekolah);
         canvasSekolah = await html2canvas(cloneSekolah, {
           scale: 2,
           useCORS: true,
@@ -906,6 +1030,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           })
         );
 
+        fitRaporCloneToPage(clone0);
         canvas0 = await html2canvas(clone0, {
           scale: 2,
           useCORS: true,
@@ -937,6 +1062,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         })
       );
 
+      fitRaporCloneToPage(clone1);
       const canvas1 = await html2canvas(clone1, {
         scale: 2, // 2x Retina Resolution
         useCORS: true,
@@ -967,6 +1093,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         })
       );
 
+      fitRaporCloneToPage(clone2);
       const canvas2 = await html2canvas(clone2, {
         scale: 2,
         useCORS: true,
@@ -999,6 +1126,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           })
         );
 
+        fitRaporCloneToPage(clone3);
         canvas3 = await html2canvas(clone3, {
           scale: 2,
           useCORS: true,
@@ -1410,7 +1538,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             width: 100% !important;
             box-shadow: none !important;
             border: none !important;
-            padding: 11mm 9mm 8mm 9mm !important;
+            padding: 9mm 9mm 6mm 9mm !important;
             box-sizing: border-box !important;
             border-radius: 0 !important;
             margin: 0 !important;
@@ -1880,7 +2008,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div className="rapor-main-content">
             {/* Kop Surat Resmi */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "10px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "8px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
               <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
                 <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
@@ -1892,7 +2020,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Judul Arab & Terjemahan */}
-            <div className="text-center" style={{ marginBottom: "10px" }}>
+            <div className="text-center" style={{ marginBottom: "8px" }}>
               {(() => {
                 let marhalah = "للمرحلة المتوسطة"; // Default MTs
                 let indoMarhalah = "TINGKAT MADRASAH TSANAWIYAH (MTs)";
@@ -1913,7 +2041,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
                       كشف درجات {faseArab} {semesterArab}
                     </h1>
-                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 8px 0" }}>
+                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 7px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
@@ -1928,7 +2056,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri */}
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "10px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "8px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div>
                 <div className="w-full overflow-x-auto">
 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
@@ -2146,7 +2274,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 alignItems: "stretch",
                 width: "100%",
                 boxSizing: "border-box",
-                paddingTop: "10px",
+                paddingTop: "8px",
                 marginTop: "8px", 
                 fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" 
               }}
@@ -2234,7 +2362,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 }}>
                   <img 
                     crossOrigin="anonymous"
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=akademik`}
+                    src={`/api/qr?data=${encodeURIComponent(`https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=akademik`)}`}
                     alt="QR Verifikasi Dokumen"
                     style={{ width: "78px", height: "78px", display: "block" }}
                   />
@@ -2257,8 +2385,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           <div 
             className="rapor-footer" 
             style={{ 
-              marginTop: "8px", 
-              paddingTop: "4px", 
+              marginTop: "6px", 
+              paddingTop: "3px", 
               fontSize: "9.5px", 
               fontStyle: "italic", 
               borderTop: "1px dashed #cbd5e1",
@@ -2269,7 +2397,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Halaman {halamanRapor.akademik} dari {halamanRapor.total}</p>
+            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Hal. {halamanRapor.akademik}/{halamanRapor.total}</p>
           </div>
         </div>
       </div>
@@ -2305,7 +2433,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div className="rapor-main-content">
             {/* Kop Surat Resmi Halaman 2 */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "10px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "8px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
               <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
                 <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
@@ -2317,7 +2445,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Judul Arab & Terjemahan Halaman 2 */}
-            <div className="text-center" style={{ marginBottom: "10px" }}>
+            <div className="text-center" style={{ marginBottom: "8px" }}>
               {(() => {
                 let marhalah = "للمرحلة المتوسطة";
                 let indoMarhalah = "TINGKAT MADRASAH TSANAWIYAH (MTs)";
@@ -2338,7 +2466,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
                       كشف تحفيظ القرآن {faseArab} {semesterArab}
                     </h1>
-                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 8px 0" }}>
+                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 7px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
@@ -2353,7 +2481,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri Halaman 2 */}
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "10px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11.5px", marginBottom: "8px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div>
                 <div className="w-full overflow-x-auto">
 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
@@ -2740,7 +2868,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 alignItems: "stretch",
                 width: "100%",
                 boxSizing: "border-box",
-                paddingTop: "10px",
+                paddingTop: "8px",
                 marginTop: "8px", 
                 fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" 
               }}
@@ -2828,7 +2956,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 }}>
                   <img 
                     crossOrigin="anonymous"
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=tahfidz`}
+                    src={`/api/qr?data=${encodeURIComponent(`https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=tahfidz`)}`}
                     alt="QR Verifikasi Tahfidz"
                     style={{ width: "78px", height: "78px", display: "block" }}
                   />
@@ -2851,8 +2979,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           <div 
             className="rapor-footer" 
             style={{ 
-              marginTop: "8px", 
-              paddingTop: "4px", 
+              marginTop: "6px", 
+              paddingTop: "3px", 
               fontSize: "9.5px", 
               fontStyle: "italic", 
               borderTop: "1px dashed #cbd5e1",
@@ -2863,7 +2991,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Halaman {halamanRapor.tahfidz} dari {halamanRapor.total}</p>
+            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Hal. {halamanRapor.tahfidz}/{halamanRapor.total}</p>
           </div>
         </div>
       </div>
@@ -2899,7 +3027,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
         >
           <div className="rapor-main-content">
             {/* Kop Surat Resmi Halaman 3 */}
-            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "10px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
+            <div style={{ display: "flex", alignItems: "center", borderBottom: "3px solid #000000", paddingBottom: "4px", marginBottom: "8px", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
               <img crossOrigin="anonymous" src="/logo.png" alt="Logo Al-Imam" style={{ width: "72px", height: "72px", objectFit: "contain" }} />
               <div style={{ flex: 1, textAlign: "center", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>
                 <h1 style={{ fontSize: "18.5px", fontWeight: "900", margin: 0, letterSpacing: "1px", color: "#000000", fontFamily: "'Plus Jakarta Sans', 'Times New Roman', serif" }}>PESANTREN AL-IMAM AL-ISLAMI</h1>
@@ -2911,7 +3039,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Judul Halaman 3: Rapor Kepengasuhan & Karakter Asrama */}
-            <div className="text-center" style={{ marginBottom: "10px" }}>
+            <div className="text-center" style={{ marginBottom: "8px" }}>
               {(() => {
                 let marhalah = "للمرحلة المتوسطة";
                 let indoMarhalah = "TINGKAT MADRASAH TSANAWIYAH (MTs)";
@@ -2932,7 +3060,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                     <h1 className="text-2xl font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "19px", margin: "0 0 2px 0" }}>
                       كشف رعاية الطلاب والسلوك في السكن {faseArab} {semesterArab}
                     </h1>
-                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 8px 0" }}>
+                    <h2 className="text-lg font-bold arabic-text" dir="rtl" style={{ fontFamily: "'Noto Naskh Arabic', 'Amiri', serif", fontSize: "14px", margin: "0 0 7px 0" }}>
                       {marhalah} بمعهد الإمام الإسلامي
                     </h2>
                     <h3 className="font-bold text-slate-800 tracking-wider uppercase" style={{ fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif", fontSize: "11px", margin: "0 0 2px 0" }}>
@@ -2947,7 +3075,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* Biodata Santri & Domisili Asrama */}
-            <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11.5px", marginBottom: "10px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: "10px", fontSize: "11.5px", marginBottom: "8px", fontWeight: "bold", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ flex: 1 }}>
                 <table className="biodata-table" style={{ width: "100%", border: "none", borderCollapse: "separate" }}>
                   <tbody>
@@ -3188,7 +3316,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
             </div>
 
             {/* AREA TANDA TANGAN (3 Kolom) + QR CODE RESMI PENGASUHAN */}
-            <div className="rapor-signature-area" style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", paddingTop: "10px", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
+            <div className="rapor-signature-area" style={{ display: "flex", justifyContent: "space-between", alignItems: "stretch", width: "100%", boxSizing: "border-box", paddingTop: "8px", marginTop: "8px", fontFamily: "'Plus Jakarta Sans', Arial, Helvetica, sans-serif" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1.05fr 1.55fr", textAlign: "center", fontSize: "10.5px", gap: "6px", flex: 1, marginRight: "16px", minWidth: 0 }}>
                 <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "140px", padding: "0 2px" }}>
                   <div>
@@ -3243,7 +3371,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
                 <div style={{ padding: "5px", backgroundColor: "white", border: "1px solid #94a3b8", display: "inline-block" }}>
                   <img
                     crossOrigin="anonymous"
-                    src={`https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=pengasuhan`}
+                    src={`/api/qr?data=${encodeURIComponent(`https://sikap.pesantren-alimam.com/verify/${santri?.id || "santri"}?doc=pengasuhan`)}`}
                     alt="QR Verifikasi Kepengasuhan"
                     style={{ width: "78px", height: "78px", display: "block" }}
                   />
@@ -3259,8 +3387,8 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
           <div 
             className="rapor-footer" 
             style={{ 
-              marginTop: "8px", 
-              paddingTop: "4px", 
+              marginTop: "6px", 
+              paddingTop: "3px", 
               fontSize: "9.5px", 
               fontStyle: "italic", 
               borderTop: "1px dashed #cbd5e1",
@@ -3271,7 +3399,7 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
               boxSizing: "border-box"
             }}
           >
-            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Halaman {halamanRapor.pengasuhan} dari {halamanRapor.total}</p>
+            <p style={{ margin: 0, marginLeft: "auto", fontWeight: "bold", whiteSpace: "nowrap", flexShrink: 0, color: "#111111" }}>Hal. {halamanRapor.pengasuhan}/{halamanRapor.total}</p>
           </div>
         </div>
       </div>
