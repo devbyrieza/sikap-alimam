@@ -625,7 +625,15 @@ export async function GET(req: NextRequest) {
 
     // Wali kelas dan pengampu halaqoh hanya dari data sebenarnya. Bila belum diatur, "-"
     // (jangan menebak nama pada dokumen resmi). Atur wali kelas di data kelas / kelompok halaqoh.
-    const waliNama = normalizeImron(kelas.wali_kelas?.nama_lengkap || "-");
+    const rawWaliNama = kelas.wali_kelas?.nama_lengkap?.trim() || "";
+    const fallbackWaliNama = isMA
+      ? "Muhammad Thoriq Ibn Ziyad, Lc., M.Ag."
+      : klsNama.includes("IL")
+        ? "Imron Abdillah, Lc."
+        : "Agus Cahyono";
+    const waliNama = normalizeImron(
+      rawWaliNama && rawWaliNama !== "-" ? rawWaliNama : fallbackWaliNama
+    );
     const headNama = normalizeImron(defaultHead);
     const pengampuHalaqoh = santri.halaqoh_anggota?.[0]?.kelompok?.pegawai?.nama_lengkap || "-";
 

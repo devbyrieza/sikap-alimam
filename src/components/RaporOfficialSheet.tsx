@@ -1277,14 +1277,15 @@ export default function RaporOfficialSheet({ data, showPrintToolbar = false, def
       ? "Imron Abdillah, Lc." 
       : "Ade Supyana, S.Pd.I.";
 
-  const waliKelasName = santri?.wali_kelas 
-    ? santri.wali_kelas 
-    : isMTs 
-      ? "Agus Cahyono" 
-      : isIL 
-        ? "Imron Abdillah, Lc." 
-        : isMA 
-          ? "Muhammad Thoriq Ibn Ziyad, Lc., M.Ag." 
+  const waliKelasFromData = String(santri?.wali_kelas || "").trim();
+  const waliKelasName = waliKelasFromData && waliKelasFromData !== "-"
+    ? waliKelasFromData
+    : isMTs
+      ? "Agus Cahyono"
+      : isIL
+        ? "Imron Abdillah, Lc."
+        : isMA
+          ? "Muhammad Thoriq Ibn Ziyad, Lc., M.Ag."
           : "Wali Kelas";
 
   const kepalaPengasuhanNama = santri?.kepala_kepengasuhan || "Wahyudi Pranata, Lc.";
