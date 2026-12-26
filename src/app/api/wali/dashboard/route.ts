@@ -198,12 +198,8 @@ export async function GET(req: NextRequest) {
       {
         mapelId: string;
         mapelNama: string;
-        harian: number | null;
-        harianPas: number | null;
-        kompetensiPas: number | null;
-        sikapPas: number | null;
-        pts: number | null;
-        pas: number | null;
+        nilaiAkhirPts: number | null;
+        nilaiAkhirPas: number | null;
         nilaiAkhir: number | null;
         raw: { jenis: string; nilai: number }[];
       }
@@ -214,12 +210,8 @@ export async function GET(req: NextRequest) {
       const existing = mapelScoreMap.get(stdName) || {
         mapelId: n.mapel.id,
         mapelNama: stdName,
-        harian: null,
-        harianPas: null,
-        kompetensiPas: null,
-        sikapPas: null,
-        pts: null,
-        pas: null,
+        nilaiAkhirPts: null,
+        nilaiAkhirPas: null,
         nilaiAkhir: null,
         raw: [],
       };
@@ -229,12 +221,8 @@ export async function GET(req: NextRequest) {
 
     for (const existing of mapelScoreMap.values()) {
       const ringkas = ringkasNilaiMapel(existing.raw);
-      existing.harian = ringkas.pts.harian ?? ringkas.pas.harian;
-      existing.harianPas = ringkas.pas.harian;
-      existing.kompetensiPas = ringkas.pas.kompetensi;
-      existing.sikapPas = ringkas.pas.sikap;
-      existing.pts = ringkas.pts.ujian;
-      existing.pas = ringkas.pas.ujian;
+      existing.nilaiAkhirPts = bulatkanNilaiRapor(ringkas.raporBayanganPts);
+      existing.nilaiAkhirPas = bulatkanNilaiRapor(ringkas.raporPas);
       existing.nilaiAkhir = bulatkanNilaiRapor(ringkas.raporAkhir);
     }
     // Deduplikasi mapel dropdown jurnal

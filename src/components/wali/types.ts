@@ -47,9 +47,8 @@ export interface WaliDashboardData {
     ujianNilai: Array<{
       mapelId: string;
       mapelNama: string;
-      harian: number | null;
-      pts: number | null;
-      pas: number | null;
+      nilaiAkhirPts: number | null;
+      nilaiAkhirPas: number | null;
       nilaiAkhir: number | null;
     }>;
     ekskul: Array<{

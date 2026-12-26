@@ -263,10 +263,9 @@ export default function KbmPenugasanBlock({
                 <tr>
                   <th className="px-3 py-2.5">Mata Pelajaran</th>
                   <th className="px-2 py-2.5 text-center">KKM</th>
-                  <th className="px-2.5 py-2.5 text-center">Harian</th>
-                  <th className="px-2.5 py-2.5 text-center">PTS</th>
-                  <th className="px-2.5 py-2.5 text-center">PAS</th>
-                  <th className="px-3 py-2.5 text-center">Akhir</th>
+                  <th className="px-2.5 py-2.5 text-center">Rapor Bayangan PTS</th>
+                  <th className="px-2.5 py-2.5 text-center">Nilai Akhir PAS</th>
+                  <th className="px-3 py-2.5 text-center">Rapor Akhir</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -276,11 +275,12 @@ export default function KbmPenugasanBlock({
                     <td className="px-2 py-2 text-center text-[11px] font-bold text-slate-400">
                       {getMapelKkm(row.mapelNama)}
                     </td>
-                    <td className="px-2.5 py-2 text-center text-slate-600">
-                      {row.harian ?? "—"}
+                    <td className="px-2.5 py-2 text-center font-bold text-slate-700">
+                      {row.nilaiAkhirPts ?? "—"}
                     </td>
-                    <td className="px-2.5 py-2 text-center text-slate-600">{row.pts ?? "—"}</td>
-                    <td className="px-2.5 py-2 text-center text-slate-600">{row.pas ?? "—"}</td>
+                    <td className="px-2.5 py-2 text-center font-bold text-slate-700">
+                      {row.nilaiAkhirPas ?? "—"}
+                    </td>
                     <td className="px-3 py-2 text-center">
                       <span
                         className={`inline-block rounded-lg px-2 py-0.5 font-extrabold ${scoreBadgeTone(
@@ -313,6 +313,12 @@ export default function KbmPenugasanBlock({
               · KKM Diniyyah: 85 · Mapel Umum: 80
             </span>
           </div>
+        )}
+
+        {ujianNilai.length > 0 && (
+          <p className="px-1 text-[10px] leading-relaxed text-slate-400">
+            Rapor Bayangan PTS = 30% Harian + 20% Kompetensi + 10% Sikap + 40% PTS · Nilai Akhir PAS = 30% Harian + 20% Kompetensi + 10% Sikap + 40% PAS · Rapor Akhir = 40% Rapor Bayangan PTS + 60% Nilai Akhir PAS
+          </p>
         )}
 
         {/* Ekskul & Sikap/Kedisiplinan (dari Wali Kelas) */}
